@@ -14,10 +14,11 @@ if systemctl cat mattismat.service >/dev/null 2>&1; then
 fi
 
 mkdir -p "$DEST"
-if [ -f "$DEST/data/data.json" ]; then
-  cp "$DEST/data/data.json" "$DEST/data/pre-deploy-$(date +%Y%m%d-%H%M%S).json"
-fi
-cp "$SRC/index.html" "$SRC/server.py" "$SRC/install.sh" "$DEST/"
+stamp="$(date +%Y%m%d-%H%M%S)"
+for file in "$DEST"/data/data.json "$DEST"/data/users/*/data.json; do
+  if [ -f "$file" ]; then cp "$file" "$(dirname "$file")/pre-deploy-$stamp.json"; fi
+done
+cp "$SRC/index.html" "$SRC/server.py" "$SRC/auth.py" "$SRC/manage_users.py" "$SRC/install.sh" "$DEST/"
 
 if [ "$installed" = yes ]; then
   sudo systemctl restart mattismat
@@ -25,4 +26,11 @@ if [ "$installed" = yes ]; then
   systemctl is-active mattismat && echo "MattisMat is updated and running."
 else
   bash "$DEST/install.sh"
+fi
+
+if [ ! -f "$DEST/data/users.json" ]; then
+  echo
+  echo "No accounts yet. Create yours (keeping existing data) with:"
+  echo "  python3 $DEST/manage_users.py add mattis --adopt-existing"
+  echo "On a server without earlier data, leave out --adopt-existing."
 fi

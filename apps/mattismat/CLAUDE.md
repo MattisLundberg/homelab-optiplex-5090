@@ -8,7 +8,7 @@ Read `README.md` and `docs/architecture.md` first. This folder is the only sourc
 - No app name at the top of the screen.
 - Only the Today tab logs food, on whichever day is shown. Meals and Ingredients tabs only create, edit and delete.
 - Meals can be typed in without saved ingredients. A named meal logs as one line.
-- No accounts with third parties, no analytics.
+- No third-party accounts, no analytics. Own accounts with name and PIN, kept simple.
 - Keep CSV compatible with Simple Calories.
 
 ## Rules
@@ -17,10 +17,11 @@ Read `README.md` and `docs/architecture.md` first. This folder is the only sourc
 - Keep existing data working: migrate old shapes, and extend `merge()` for new top-level keys.
 - Standard library only on the server unless the owner agrees otherwise. No build step.
 - Escape all user and imported text with `esc()`.
-- Do not enable public access without `docs/public-access-plan.md` being implemented.
+- Every data endpoint requires a session; the user comes from the session only. See `docs/public-access.md`.
+- Keep security headers, lockouts and tests intact. The CSP forbids external resources and eval.
 - Update the root `CHANGELOG.md` and these docs with each change.
 - Run `python3 tests/test_app.py` before handing over.
 
 ## Possible next steps
 
-Profiles and PINs; Docker switch-over; splitting and formatting `index.html` (it is compact and dense); saving past entries as ingredients or meals; weight tracking; service worker for offline loading.
+Changing PIN in the app; Docker switch-over; splitting and formatting `index.html` (it is compact and dense); saving past entries as ingredients or meals; weight tracking; service worker for offline loading.

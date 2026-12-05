@@ -4,8 +4,9 @@
 |---|---|
 | App | `index.html`: plain HTML, CSS and JavaScript, no framework, no build step, no external libraries |
 | Server | `server.py`: Python 3 standard library |
-| Server storage | `data/data.json` next to `server.py` |
-| Device storage | `localStorage`: `mattismat.v1` (data), `mattismat.sync` (last synced copy) |
+| Server storage | `data/users/<name>/data.json` |
+| Accounts | `auth.py`, managed with `manage_users.py` |
+| Device storage | `localStorage`: `mattismat.user`, `mattismat.v1.<name>`, `mattismat.sync.<name>` |
 | Process | systemd, listening on 127.0.0.1:8080 |
 | Access | Tailscale Serve (HTTPS) |
 
@@ -20,7 +21,7 @@ First `<script>`: the app.
 - `change(message, fn)` mutate, save, re-render, offer undo
 - `simpleCSV()` / `importSimple()` Simple Calories layout; `importText()` other CSV and JSON backups
 
-Second `<script>`: sync. It wraps `save` and `render`.
+Second `<script>`: sync and accounts. It wraps `save` and `render`. The account with `owner: true` (created with `--adopt-existing`) takes over data a device stored before accounts existed.
 
 ## Data model
 
@@ -38,8 +39,12 @@ Log entries store their own nutrition values, so editing an ingredient does not 
 | Request | Result |
 |---|---|
 | `GET /` | the app |
-| `GET /api/data` | `{rev, data}`; `data` is null on a new server |
-| `PUT /api/data` with `{rev, data}` as `application/json` | `{rev}`, or 409 if `rev` is stale |
+| `POST /api/login` `{name, pin}` | sets the session cookie; `{user, owner}`, or 401, or 429 when locked |
+| `POST /api/logout` `{}` | ends the session |
+| `GET /api/data` | `{rev, data, user}`, or 401; `data` is null for a new user |
+| `PUT /api/data` `{user, rev, data}` | `{rev}`; 401, 403 if `user` is not the session user, 409 if stale |
+
+POST and PUT require `Content-Type: application/json`.
 
 ## Sync
 
@@ -51,4 +56,4 @@ There is no service worker: an open page works offline and syncs later, but load
 
 ## Compatibility code
 
-`pantrylog.*` localStorage keys, the old `pantry-log` service handling in `install.sh` and the `50414E54` ID prefix in CSV exports come from the app's first name. The ID prefix must stay so old exports are still recognised.
+`pantrylog.*` and unsuffixed `mattismat.*` localStorage keys, the old `pantry-log` service handling in `install.sh` and the `50414E54` ID prefix in CSV exports come from the app's first name. The ID prefix must stay so old exports are still recognised.

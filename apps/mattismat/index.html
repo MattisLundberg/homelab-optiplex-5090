@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MattisMat"><style>:root{padding:env(safe-area-inset-top) 0 0;color-scheme:light}body{margin:0}[hidden]{display:none!important}</style></head><body>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MattisMat"><style>:root{padding:env(safe-area-inset-top) 0 0;color-scheme:light}body{margin:0}[hidden]{display:none!important}#login{padding-block:15vh 24px;max-width:380px}
+</style></head><body>
 <title>MattisMat</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -59,8 +60,11 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-width:488px;mar
 <div id="fab"><button id="addbtn" class="go" data-a="open">Add meal or ingredient</button><nav aria-label="Sections"></nav></div>
 <div id="sheet" hidden><main id="sh"></main></div>
 <div id="toast" hidden></div>
+<main id="login" hidden></main>
 <script>
-const KEY='mattismat.v1', SLOTS=['Breakfast','Lunch','Dinner','Snacks'], M=['kcal','p','c','f'];
+/* each account has its own storage on this device */
+const USER=(()=>{try{return localStorage.getItem('mattismat.user')}catch(e){return null}})();
+const KEY='mattismat.v1.'+(USER||'nobody'), SLOTS=['Breakfast','Lunch','Dinner','Snacks'], M=['kcal','p','c','f'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -68,11 +72,9 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const shift=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
 const num=v=>{const n=parseFloat(String(v??'').replace(/\s/g,'').replace(',','.'));return isFinite(n)&&n>0?n:0};
 const r=n=>Math.round(n*10)/10;
-const seed=()=>({goal:2200,pgoal:150,foods:[
- {id:'br',name:'Bread (example, edit me)',basis:'100g',unit:'slice',grams:40,kcal:250,p:9,c:43,f:3},
- {id:'ch',name:'Cheese (example, edit me)',basis:'100g',unit:'slice',grams:10,kcal:350,p:27,c:0,f:27}],meals:[{id:'omm',name:'3 egg omelette',items:[{name:'Eggs and margarine',kcal:250,p:20,c:1,f:20}]}],log:[]});
+const seed=()=>({goal:2000,pgoal:0,foods:[],meals:[],log:[]});
 let S=seed(), stored=true;
-try{const t=localStorage.getItem(KEY)||localStorage.getItem('pantrylog.v1');if(t){S=JSON.parse(t);localStorage.setItem(KEY,t)}}catch(e){stored=false}
+try{const t=localStorage.getItem(KEY);if(t)S=JSON.parse(t)}catch(e){stored=false}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));stored=true}catch(e){stored=false}}
 let tab='Today', day=iso(new Date()), lastToday=day, ui=null, undo=null, timer;
 const slotNow=()=>{const h=new Date().getHours();return h<11?'Breakfast':h<15?'Lunch':h<21?'Dinner':'Snacks'};
@@ -334,9 +336,9 @@ render();
 </script>
 <script>
 /* Sync with server.py. Three-way merge per item, so offline changes from two devices are both kept. */
-const SYNC='mattismat.sync';
+const SYNC='mattismat.sync.'+(USER||'nobody');
 let base=seed(), busy=false, again=false, offline=false;
-try{const t=localStorage.getItem(SYNC)||localStorage.getItem('pantrylog.sync');if(t){base=JSON.parse(t);localStorage.setItem(SYNC,t)}}catch(e){}
+try{const t=localStorage.getItem(SYNC);if(t)base=JSON.parse(t)}catch(e){}
 const J=JSON.stringify;
 const setBase=d=>{base=JSON.parse(J(d));try{localStorage.setItem(SYNC,J(base))}catch(e){}};
 function merge(b,l,s){
@@ -350,12 +352,14 @@ function merge(b,l,s){
 const same=(a,b)=>J(merge(a,a,a))===J(merge(b,b,b));
 const typing=()=>ui||document.activeElement?.matches('#app input');
 async function sync(){
+ if(!USER||locked)return;
  if(busy){again=true;return}
  if(typing())return;
  busy=true;
  try{
-  const res=await fetch('api/data',{cache:'no-store'});if(!res.ok)throw 0;
+  const res=await fetch('api/data',{cache:'no-store'});if(res.status===401)return showLogin('Please log in again.');if(!res.ok)throw 0;
   const remote=await res.json();
+  if(remote.user!==USER)return switchTo(remote.user);
   if(typing())return;
   if(remote.data){
    const next=merge(base,S,remote.data);setBase(remote.data);
@@ -363,8 +367,8 @@ async function sync(){
   }
   if(!remote.data||!same(S,remote.data)){
    const sent=JSON.parse(J(S));
-   const put=await fetch('api/data',{method:'PUT',headers:{'Content-Type':'application/json'},body:J({rev:remote.rev,data:sent})});
-   if(put.ok)setBase(sent);else if(put.status===409)again=true;else throw 0;
+   const put=await fetch('api/data',{method:'PUT',headers:{'Content-Type':'application/json'},body:J({user:USER,rev:remote.rev,data:sent})});
+   if(put.ok)setBase(sent);else if(put.status===409)again=true;else if(put.status===401)return showLogin('Please log in again.');else if(put.status===403)return location.reload();else throw 0;
   }
   status(false);
  }catch(e){status(true)}
@@ -381,6 +385,52 @@ render=()=>{draw();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 addEventListener('online',sync);
 setInterval(()=>{if(!document.hidden)sync()},15000);
-render();sync();
+/* accounts */
+let locked=false;
+function switchTo(name){try{localStorage.setItem('mattismat.user',name);location.reload()}catch(e){showLogin('This browser blocks storage, so it cannot log in.')}}
+function showLogin(message){
+ locked=true;ui=null;sheet();
+ ['#app','#fab','#toast'].forEach(q=>$(q).hidden=true);
+ const box=$('#login');box.hidden=false;
+ box.innerHTML=`<form class="card" id="loginform"><h2>Log in</h2>${message?`<div class="mut" role="alert">${esc(message)}</div>`:''}
+ <label>Name<input id="lname" autocomplete="username" autocapitalize="none" spellcheck="false" required value="${esc(USER||'')}"></label>
+ <label>PIN<input id="lpin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" required></label>
+ <button class="go">Log in</button></form>`;
+}
+const post=(url,body)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:J(body)});
+/* the owner takes over whatever this device stored before there were accounts */
+function adopt(name){
+ [['mattismat.v1',['mattismat.v1','pantrylog.v1']],['mattismat.sync',['mattismat.sync','pantrylog.sync']]].forEach(([to,from])=>{
+  const t=from.map(k=>localStorage.getItem(k)).find(Boolean);
+  if(t&&!localStorage.getItem(to+'.'+name))localStorage.setItem(to+'.'+name,t);
+  from.forEach(k=>localStorage.removeItem(k))});
+}
+document.addEventListener('submit',async e=>{
+ if(e.target.id!=='loginform')return;e.preventDefault();
+ const name=$('#lname').value.trim().toLowerCase(),pin=$('#lpin').value;
+ try{
+  const res=await post('api/login',{name,pin});
+  if(res.status===429)return showLogin('Too many attempts. Wait a while, or ask the owner to unlock the account.');
+  if(!res.ok)return showLogin('Wrong name or PIN.');
+  const who=await res.json();
+  try{if(who.owner)adopt(who.user)}catch(x){}
+  switchTo(who.user);
+ }catch(x){showLogin('Cannot reach the server.')}
+});
+let sure=false;
+A.logout=async()=>{
+ await sync();
+ if(locked)return;
+ if((offline||!same(S,base))&&!sure){sure=true;return toast('Some changes are not synced and will be lost. Tap Log out again to continue.')}
+ try{if(!(await post('api/logout',{})).ok)throw 0}catch(e){return toast('Logging out needs a connection to the server.')}
+ locked=true;
+ try{[KEY,SYNC,'mattismat.user'].forEach(k=>localStorage.removeItem(k))}catch(e){}
+ location.reload();
+};
+const drawAccount=render;
+render=()=>{drawAccount();
+ if(tab==='Settings')$('#app').insertAdjacentHTML('beforeend',`<div class="card"><h3>Account</h3><div>Logged in as <b>${esc(USER)}</b></div><div class="row"><button data-a="logout">Log out</button></div></div>`)};
+if(USER){render();sync()}
+else{showLogin();fetch('api/data',{cache:'no-store'}).then(async r=>{if(r.ok)switchTo((await r.json()).user)}).catch(()=>{})}
 </script>
 </body></html>

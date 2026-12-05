@@ -29,4 +29,4 @@ Tailscale Serve gives devices on the tailnet an HTTPS address for [MattisMat](..
     sudo tailscale serve --bg 8080
     tailscale serve status
 
-Tailscale Funnel (public internet access) is not enabled. See the [plan](../apps/mattismat/docs/public-access-plan.md).
+To open MattisMat to people outside the tailnet, see [public access with Funnel](../apps/mattismat/docs/public-access.md).

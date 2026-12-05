@@ -2,6 +2,12 @@
 
 This file documents significant changes, additions and modifications to the homelab infrastructure.
 
+## 2026-12-05 – MattisMat accounts
+
+- Added user accounts with name and PIN, lockouts and separate data per user.
+- Added `manage_users.py` for managing accounts on the server.
+- Documented public access through Tailscale Funnel.
+
 ## 2026-12-05 – MattisMat
 
 ### Applications

@@ -12,36 +12,91 @@ CSV = (APP / "tests/fixtures/simplecalories.csv").read_text(encoding="utf-8")
 
 def main():
     with tempfile.TemporaryDirectory() as tmp:
-        for name in ("server.py", "index.html"):
+        for name in ("server.py", "auth.py", "manage_users.py", "index.html"):
             shutil.copy(APP / name, tmp)
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]
         url = f"http://127.0.0.1:{port}/"
+        os.environ["DATA_DIR"] = f"{tmp}/data"
+        sys.path.insert(0, tmp)
+        sys.dont_write_bytecode = True
+        import auth, manage_users
+        # data from before accounts, to be adopted by the owner
+        auth.write(auth.DATA_DIR / "data.json", {"rev": 3, "data": {"goal": 2100, "pgoal": 0, "foods": [], "meals": [], "log": []}})
+        manage_users.add("owner", "4826", adopt=True)
+        manage_users.add("friend", "9317")
         server = subprocess.Popen([sys.executable, f"{tmp}/server.py"],
                                   env={**os.environ, "HOST": "127.0.0.1", "PORT": str(port)})
         try:
-            time.sleep(1); run(url)
+            time.sleep(1); run(url); accounts(url, auth, manage_users)
         finally:
             server.terminate(); server.wait()
     print("All checks passed.")
 
-def status(url, body):
-    req = urllib.request.Request(url + "api/data", data=body, method="PUT", headers={"Content-Type": "application/json"})
+def call(url, path, body=None, method="GET", cookie="", kind="application/json"):
+    """(status, parsed body, cookie)"""
+    req = urllib.request.Request(url + path, method=method, headers={"Content-Type": kind, "Cookie": cookie},
+                                 data=None if body is None else json.dumps(body).encode())
     try:
-        return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req).status
+        res = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req)
     except urllib.error.HTTPError as e:
-        return e.code
+        return e.code, None, ""
+    return res.status, json.loads(res.read()), res.headers.get("Set-Cookie", "")
+
+def log_in(url, name, pin):
+    status, _, cookie = call(url, "api/login", {"name": name, "pin": pin}, "POST")
+    return status, cookie.split(";")[0]
+
+def accounts(url, auth, manage_users):
+    empty = {"goal": 2000, "pgoal": 0, "foods": [], "meals": [], "log": []}
+    assert call(url, "api/data")[0] == 401
+    assert call(url, "api/data", {"user": "owner", "rev": 0, "data": empty}, "PUT")[0] == 401
+    assert call(url, "data/users.json")[0] == 404
+    assert call(url, "api/login", {"name": "owner", "pin": "4826"}, "POST", kind="text/plain")[0] == 400
+    status, _, header = call(url, "api/login", {"name": "Friend", "pin": "9317"}, "POST")
+    assert status == 200 and all(x in header for x in ("HttpOnly", "Secure", "SameSite=Strict"))
+    friend = header.split(";")[0]
+    mine = call(url, "api/data", cookie=friend)[1]
+    assert mine["user"] == "friend" and "Example" not in json.dumps(mine)
+    # cannot write as someone else, or with a stale revision
+    assert call(url, "api/data", {"user": "owner", "rev": mine["rev"], "data": empty}, "PUT", friend)[0] == 403
+    assert call(url, "api/data", {"user": "friend", "rev": 999, "data": empty}, "PUT", friend)[0] == 409
+    assert call(url, "api/data", {"user": "friend", "rev": mine["rev"], "data": {"log": 1}}, "PUT", friend)[0] == 400
+    assert call(url, "api/logout", {}, "POST", friend)[0] == 200 and call(url, "api/data", cookie=friend)[0] == 401
+    # a new PIN ends sessions
+    friend = log_in(url, "friend", "9317")[1]
+    manage_users.save_user("friend", "7351", False)
+    assert call(url, "api/data", cookie=friend)[0] == 401
+    # lockout: five wrong tries, then even the right PIN waits
+    friend = log_in(url, "friend", "7351")[1]
+    assert [log_in(url, "friend", "0001")[0] for _ in range(5)] == [401] * 5
+    assert log_in(url, "friend", "7351")[0] == 429
+    assert call(url, "api/data", cookie=friend)[0] == 200  # logged-in devices keep working
+    assert auth.read("attempts.json", {})["friend"]["fails"] == 5  # kept on disk
+    manage_users.unlock("friend")
+    assert log_in(url, "friend", "7351")[0] == 200
+    # permanent lock after 20
+    auth.write(auth.DATA_DIR / "attempts.json", {"friend": {"fails": 20, "until": 0, "last": 0}})
+    assert log_in(url, "friend", "7351")[0] == 429
+    manage_users.unlock("friend")
+    # limit across all names
+    codes = [log_in(url, f"nobody{i}", "1357")[0] for i in range(31)]
+    assert codes[:30] == [401] * 30 and codes[30] == 429
+    manage_users.unlock("friend")
+    assert auth.weak_pin("1234") and auth.weak_pin("0000") and not auth.weak_pin("4826")
 
 def run(url):
-    assert status(url, b"nonsense") == 400
     with sync_playwright() as p:
         browser = p.chromium.launch(); errors = []
-        def device(width=360):
+        def device(width=360, name="owner", pin="4826"):
             page = browser.new_context(timezone_id="Europe/Oslo", viewport={"width": width, "height": 780}).new_page()
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.goto(url); page.wait_for_timeout(900)
+            page.goto(url); page.wait_for_selector("#loginform")
+            page.fill("#lname", name); page.fill("#lpin", pin); page.click("#loginform button")
+            page.wait_for_selector("#addbtn"); assert page.evaluate("USER") == name; page.wait_for_timeout(900)
             return page
         a = device()
+        assert a.evaluate("S.goal") == 2100  # adopted data
 
         # Simple Calories import, repeat import and export
         a.evaluate("t => importText(t)", CSV)
@@ -70,7 +125,24 @@ def run(url):
         b.evaluate("S.log = S.log.slice(1); save()"); b.wait_for_timeout(1000)
         a.evaluate("sync()"); a.wait_for_timeout(1000)
         assert a.evaluate("S.log.length") == 2
-        assert status(url, json.dumps({"rev": 0, "data": {"foods": [], "meals": [], "log": []}}).encode()) == 409
+
+        # another account sees nothing of the owner's, and logging out clears the device
+        c = device(name="friend", pin="9317")
+        assert c.evaluate("S.log.length + S.meals.length") == 0
+        c.click("nav [data-v=Settings]"); c.click("[data-a=logout]"); c.wait_for_selector("#loginform")
+        assert c.evaluate("Object.keys(localStorage)") == [] and c.is_hidden("#app")
+        # download still works under the security headers
+        a.click("nav [data-v=Settings]")
+        with a.expect_download() as download:
+            a.click("[data-a=json]")
+        assert download.value.suggested_filename == "mattismat-backup.json"
+        # upgrading a device that has data from before accounts
+        old = browser.new_context().new_page(); old.goto(url); old.wait_for_selector("#loginform")
+        old.evaluate("""localStorage.setItem('mattismat.v1', JSON.stringify({goal:2100,pgoal:0,foods:[],meals:[],log:[{id:'offline1',date:'2026-01-01',slot:'Lunch',name:'Offline',detail:'',kcal:1,p:0,c:0,f:0}]}));
+            localStorage.setItem('mattismat.sync', JSON.stringify({goal:2100,pgoal:0,foods:[],meals:[],log:[]}))""")
+        old.fill("#lname", "owner"); old.fill("#lpin", "4826"); old.click("#loginform button")
+        old.wait_for_selector("#addbtn"); old.wait_for_timeout(1200)
+        assert old.evaluate("S.log.some(e => e.id === 'offline1') && !localStorage.getItem('mattismat.v1')")
         for page in (a, b):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert not errors, errors

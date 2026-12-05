@@ -10,6 +10,7 @@ A small self-hosted calorie and macro tracker, built mainly for the phone. *Mat*
 - Saved **ingredients**: values per 100 g or per serving, with an optional unit such as a slice.
 - Saved **meals**: built from saved ingredients, typed-in lines, or both.
 - One-off entries, copying from the day before, remove with undo.
+- Accounts with a name and PIN; each user has separate data.
 - Sync between devices through your own server.
 - CSV import and export in the Simple Calories layout, plus full JSON backup.
 - Light and dark theme, wider layout on computers.
@@ -31,9 +32,36 @@ When the meal section is not chosen by you, it follows the device clock: Breakfa
 |---|---|
 | Source of truth for the code | this folder, `apps/mattismat/` |
 | Running copy on the server | `~/mattismat/` |
-| Food data | `~/mattismat/data/data.json` (never commit this) |
+| Food data | `~/mattismat/data/users/<name>/data.json` (never commit this) |
+| Accounts, sessions, lockouts | `users.json`, `sessions.json`, `attempts.json` in `~/mattismat/data/` |
 | Service | `mattismat.service` (systemd) |
 | Address | shown by `tailscale serve status` |
+
+## Accounts
+
+Run on the server, as your normal user:
+
+```bash
+cd ~/mattismat
+python3 manage_users.py add mattis --adopt-existing   # first account, keeps existing data
+python3 manage_users.py add kari                      # more accounts, starting empty
+python3 manage_users.py set-pin kari                  # also logs that user out everywhere
+python3 manage_users.py unlock kari
+python3 manage_users.py remove kari                   # their data folder is kept
+python3 manage_users.py list
+```
+
+- PINs are 4 to 8 digits. Obvious ones are rejected. Use 6 for anything public.
+- Wrong PINs lock the account for 15 minutes after 5 tries, 1 hour after 10, 24 hours after 15, and until `unlock` after 20. A successful login resets the count.
+- After 30 wrong tries across all names within 15 minutes, all new logins pause. `unlock <name>` clears this too.
+- A login lasts 90 days on that device. Locks do not affect devices already logged in.
+- On iPhone, the home screen app asks for its own login, separate from Safari.
+- Log out in Settings. This removes that account's cached data from the device.
+- The server owner can read everyone's data. Tell the people you invite.
+
+## Access from outside the tailnet
+
+See [docs/public-access.md](docs/public-access.md).
 
 ## First-time setup from this repository
 
@@ -44,7 +72,7 @@ git clone https://github.com/MattisLundberg/homelab-optiplex-5090.git ~/homelab-
 bash ~/homelab-optiplex-5090/apps/mattismat/deploy.sh
 ```
 
-An existing `~/mattismat/data` folder is kept. On a brand new server, also publish it to your tailnet:
+An existing `~/mattismat/data` folder is kept. Then create accounts (above). On a brand new server, also publish it to your tailnet:
 
 ```bash
 sudo tailscale serve --bg 8080
@@ -79,7 +107,8 @@ bash apps/mattismat/deploy.sh
 - The server keeps `backup-YYYY-MM-DD.json` (state before that day's first change) and `deploy.sh` keeps `pre-deploy-*.json`. Neither is pruned.
 - Both are on the same disk. From your laptop, copy them elsewhere now and then:
   `scp -r mattis@optiplex-5090:mattismat/data ~/mattismat-backup`
-- Restore: in **Settings**, import **Back up everything** files or one of the server's backup files. For a server file, first extract its `data` object:
+- Server backups are per user, in `data/users/<name>/`. A full copy of `data/` includes PIN hashes and sessions, so keep it private.
+- Restore: log in as that user and, in **Settings**, import a **Back up everything** file or a server backup. For a server file, first extract its `data` object:
 
 ```bash
 python3 -c 'import json,sys;print(json.dumps(json.load(open(sys.argv[1]))["data"]))' backup-YYYY-MM-DD.json > restore-backup.json
@@ -104,7 +133,8 @@ Export: **Settings, Export for Simple Calories**. Import: **Settings, Import a C
 ```bash
 systemctl status mattismat
 journalctl -u mattismat -n 50
-curl -s http://127.0.0.1:8080/api/data | head -c 200
+curl -si http://127.0.0.1:8080/api/data | head -n 1   # 401 means running
+python3 ~/mattismat/manage_users.py list
 tailscale serve status
 ```
 
@@ -112,4 +142,4 @@ If the address stops answering after months, check whether the server's Tailscal
 
 ## Security
 
-**The app has no login.** Anyone who can reach it can read and change all data. Keep it on Tailscale Serve and do not enable Funnel until the work in [docs/public-access-plan.md](docs/public-access-plan.md) is done.
+PIN login with lockouts is meant for a handful of known people. It is not hardened like a commercial service. Details and limits are in [docs/public-access.md](docs/public-access.md).

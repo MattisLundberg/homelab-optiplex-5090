@@ -49,10 +49,18 @@ sudo docker compose build
 sudo systemctl disable --now mattismat
 sudo docker compose up -d
 sudo docker compose ps
-curl -s http://127.0.0.1:8080/api/data | head -c 200
+curl -si http://127.0.0.1:8080/api/data | head -n 1   # 401 means running
 ```
 
 Tailscale Serve already points at port 8080, so the address stays the same.
+
+## Managing accounts in Docker
+
+```bash
+cd ~/homelab-optiplex-5090/apps/mattismat
+sudo docker compose exec mattismat python3 manage_users.py list
+sudo docker compose exec mattismat python3 manage_users.py add kari
+```
 
 ## Updating afterwards
 

@@ -2,6 +2,19 @@
 
 This file documents significant changes, additions and modifications to the homelab infrastructure.
 
+## 2026-12-05 – MattisMat
+
+### Applications
+- Built MattisMat, a self-hosted calorie and macro tracker (first working name: Pantry Log).
+- Runs as a Python systemd service, reached over Tailscale Serve and used from computer and phone.
+- Syncs between devices and keeps daily data backups on the server.
+- Added saved meals and ingredients, week and month goal views, and a desktop layout.
+- Added Simple Calories CSV import and export.
+
+### Repository
+- Added the app source, deploy script, tests and documentation under `apps/mattismat/`.
+- Prepared Docker files (not yet built or run) and a plan for public access with profiles and PINs (not yet built).
+
 ## 2026-11-25 – Initial Setup
 
 ### Hardware

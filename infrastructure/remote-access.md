@@ -21,3 +21,12 @@ Tailscale provides secure remote connectivity.
 
 - SSH: Port 22
 - Tailscale: VPN connectivity
+
+## Tailscale Serve
+
+Tailscale Serve gives devices on the tailnet an HTTPS address for [MattisMat](../apps/mattismat/), forwarding to `127.0.0.1:8080`.
+
+    sudo tailscale serve --bg 8080
+    tailscale serve status
+
+Tailscale Funnel (public internet access) is not enabled. See the [plan](../apps/mattismat/docs/public-access-plan.md).

@@ -1,0 +1,4 @@
+type,id,date,title,calories,protein,carbohydrates,fat,weight,settingKey,settingValue
+setting,,,,,,,,,daily_goal,2000
+entry,11111111-2222-3333-4444-555555555555,2026-01-09T23:00:00Z,Example porridge,300,"12,5","50,0","6,0",,,
+entry,66666666-7777-8888-9999-AAAAAAAAAAAA,2026-01-10T17:30:00Z,Example stew,550,"40,0","30,0","20,0",,,

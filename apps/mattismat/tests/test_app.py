@@ -62,6 +62,24 @@ def accounts(url, auth, manage_users):
     assert call(url, "api/data", {"user": "owner", "rev": mine["rev"], "data": empty}, "PUT", friend)[0] == 403
     assert call(url, "api/data", {"user": "friend", "rev": 999, "data": empty}, "PUT", friend)[0] == 409
     assert call(url, "api/data", {"user": "friend", "rev": mine["rev"], "data": {"log": 1}}, "PUT", friend)[0] == 400
+    # cheap polling and compression
+    assert call(url, f"api/data?rev={mine['rev']}", cookie=friend)[1] == {"rev": mine["rev"], "user": "friend", "unchanged": True}
+    assert "data" in call(url, "api/data?rev=999", cookie=friend)[1]
+    import gzip
+    def zput(payload, cookie):
+        req = urllib.request.Request(url + "api/data", data=payload, method="PUT",
+                                     headers={"Content-Type": "application/json", "Content-Encoding": "gzip", "Cookie": cookie})
+        try:
+            return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req).status
+        except urllib.error.HTTPError as e:
+            return e.code
+    assert zput(gzip.compress(json.dumps({"user": "friend", "rev": mine["rev"], "data": empty}).encode()), friend) == 200
+    assert zput(gzip.compress(b"0" * 6_000_000), friend) == 400          # too large once unpacked
+    assert zput(b"not gzip at all", friend) == 400
+    req = urllib.request.Request(url, headers={"Accept-Encoding": "gzip"})
+    page = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req)
+    assert page.headers["Content-Encoding"] == "gzip" and b"MattisMat" in gzip.decompress(page.read())
+    mine = call(url, "api/data", cookie=friend)[1]
     assert call(url, "api/logout", {}, "POST", friend)[0] == 200 and call(url, "api/data", cookie=friend)[0] == 401
     # a new PIN ends sessions
     friend = log_in(url, "friend", "9317")[1]
@@ -147,18 +165,11 @@ def run(url, manage_users):
         assert c.evaluate("S.log.length + S.meals.length") == 0
         c.click("nav [data-v=Settings]"); c.click("[data-a=logout]"); c.wait_for_selector("#loginform")
         assert c.evaluate("Object.keys(localStorage)") == [] and c.is_hidden("#app")
-        # "Copy previous" opens a menu of yesterday's entries; items can be left out and sent to another meal
+        # the copy button names the foods and the unit
         a.click("nav [data-v=Today]")
-        a.evaluate("day = iso(new Date()); window.keepLog = JSON.stringify(S.log); S.log = []; S.log.push({id: 'c1', date: shift(day, -1), slot: 'Dinner', name: 'Example stew', detail: '', kcal: 550, p: 0, c: 0, f: 0}, {id: 'c2', date: shift(day, -1), slot: 'Dinner', name: 'Example rice', detail: '', kcal: 200, p: 0, c: 0, f: 0}); render()")
-        assert a.inner_text("[data-a=copyprev][data-v=Dinner]") == "Copy previous"
-        a.click("[data-a=copyprev][data-v=Dinner]")
-        assert "Copy 2 items (750 kcal)" in a.inner_text("#sh [data-a=docopy]")
-        a.uncheck("#sh input[data-id=c2]")
-        assert "Copy 1 item (550 kcal)" in a.inner_text("#sh [data-a=docopy]")
-        a.select_option("#slot", "Lunch"); a.click("#sh [data-a=docopy]")
-        assert a.evaluate("S.log.filter(e => e.date === day).map(e => e.name + '@' + e.slot)") == ["Example stew@Lunch"]
-        assert a.is_hidden("#sheet")
-        a.evaluate("S.log = JSON.parse(window.keepLog); save(); render()")
+        a.evaluate("day = iso(new Date()); S.log.push({id: 'copytest', date: shift(day, -1), slot: 'Dinner', name: 'Example stew', detail: '', kcal: 550, p: 0, c: 0, f: 0}); render()")
+        assert a.inner_text("[data-a=prev][data-v=Dinner]") == "Copy dinner from yesterday: Example stew (550 kcal)"
+        a.evaluate("S.log = S.log.filter(e => e.id !== 'copytest'); save(); render()")
         # drinks per 100 ml, with a can size
         a.click("nav [data-v=Ingredients]"); a.click("[data-a=newfood]")
         a.fill("#name", "Example cola"); a.select_option("#basis", "100ml"); a.fill("#kcal", "42"); a.fill("#unit", "can"); a.fill("#grams", "330")
@@ -193,6 +204,28 @@ def run(url, manage_users):
         assert a.input_value("#mult") == "1"; a.fill("#mult", "2"); assert "600" in a.inner_text("#prev")
         a.click("[data-a=logmeal]"); last = a.evaluate("S.log.at(-1)")
         assert last["name"] == "Example sandwich" and last["kcal"] == 600 and last["detail"].startswith("2 servings"), last
+        # editing the servings of a saved meal entry, and saving entries as ingredients or meals
+        a.click("nav [data-v=Today]"); a.click("#app .item >> text=Example sandwich")
+        assert a.input_value("#mult") == "2"; a.fill("#mult", "3"); assert "900" in a.inner_text("#prev")
+        a.click("[data-a=saveserve]"); last = a.evaluate("S.log.find(e => e.name === 'Example sandwich')")
+        assert last["kcal"] == 900 and last["mult"] == 3 and last["detail"].startswith("3 servings"), last
+        a.click("#app .item >> text=Example sandwich"); a.fill("#mult", "1"); a.click("[data-a=saveserve]")
+        last = a.evaluate("S.log.find(e => e.name === 'Example sandwich')")
+        assert last["kcal"] == 300 and not last["detail"].startswith("1 servings"), last
+        a.click("#app .item >> text=Example sandwich")
+        assert a.locator("#sh [data-a=asmeal]").count() == 0 and a.locator("#sh [data-a=asfood]").count() == 1   # the meal still exists
+        a.click("#sh [data-a=asfood]"); assert a.evaluate("S.foods.find(f => f.name === 'Example sandwich').kcal") == 300
+        a.click("#app .item >> text=Example pizza"); a.click("#sh [data-a=asfood]")
+        assert "already have an ingredient" in a.inner_text("#toast"); a.click("#sh [data-a=asmeal]")
+        assert a.evaluate("S.meals.find(m => m.name === 'Example pizza').items[0].kcal") == 458.5
+        # favourites
+        a.click("nav [data-v=Ingredients]"); a.click(".ent:has-text('Example cola') [data-a=fav]")
+        assert a.evaluate("S.foods.find(f => f.name === 'Example cola').fav") is True
+        a.click("nav [data-v=Today]"); a.click("#addbtn")
+        assert "favourites" in a.inner_text("#results .card >> nth=0").lower() and "Example cola" in a.inner_text("#results .card >> nth=0")
+        assert "Example cola" not in a.locator("#results .card", has_text="Saved ingredients").inner_text()
+        a.click("#results [data-a=fav] >> nth=0"); assert not a.evaluate("S.foods.find(f => f.name === 'Example cola').fav")
+        a.click("#sh [data-a=close]")
         # changing the PIN in the app
         a.click("nav [data-v=Settings]"); a.click("[data-a=pin]")
         a.fill("#pcur", "4826"); a.fill("#pnew", "5937"); a.fill("#prep", "5938"); a.click("#pinform button")

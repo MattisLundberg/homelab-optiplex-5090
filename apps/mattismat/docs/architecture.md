@@ -27,9 +27,10 @@ Second `<script>`: sync and accounts. It wraps `save` and `render`. The account 
 
 ```text
 { goal, pgoal,
-  foods: [{id, name, basis: "100g"|"100ml"|"unit", unit, grams, kcal, p, c, f}],   // "Ingredients" in the UI; grams = g or ml in one unit
-  meals: [{id, name, items: [ {fid, amt, mode: "g"|"ml"|"unit"} | {name, kcal, p, c, f} ]}],
-  log:   [{id, date: "YYYY-MM-DD", slot, name, detail, kcal, p, c, f, fid?, mid?, amt?, mode?, t?}] }
+  foods: [{id, fav?, name, basis: "100g"|"100ml"|"unit", unit, grams, kcal, p, c, f}],   // "Ingredients" in the UI; grams = g or ml in one unit
+  meals: [{id, fav?, name, items: [ {fid, amt, mode: "g"|"ml"|"unit"} | {name, kcal, p, c, f} ]}],
+  log:   [{id, date: "YYYY-MM-DD", slot, name, detail, kcal, p, c, f, fid?, mid?, mult?, per?, amt?, mode?, t?}] }
+// mid entries (saved meals) keep mult = servings and per = values for one serving, so servings can be edited later
 ```
 
 Log entries store their own nutrition values, so editing an ingredient does not rewrite history.
@@ -43,9 +44,10 @@ Log entries store their own nutrition values, so editing an ingredient does not 
 | `POST /api/logout` `{}` | ends the session |
 | `POST /api/pin` `{current, pin}` | changes the PIN and issues a new cookie; 400 unacceptable PIN, 401 no session, 403 wrong current PIN, 429 locked |
 | `GET /api/data` | `{rev, data, user}`, or 401; `data` is null for a new user |
+| `GET /api/data?rev=N` | `{rev, user, unchanged: true}` if the server is still at revision N, otherwise as above |
 | `PUT /api/data` `{user, rev, data}` | `{rev}`; 401, 403 if `user` is not the session user, 409 if stale |
 
-POST and PUT require `Content-Type: application/json`.
+POST and PUT require `Content-Type: application/json`. Request bodies may be gzip-compressed (`Content-Encoding: gzip`, inflated size capped at 5 MB) and responses over 1 KB are gzip-compressed when the browser accepts it.
 
 Account files are changed only inside `auth.guard()` (thread lock plus a file lock), because both the server and `manage_users.py` write them. This needs Linux or macOS.
 
@@ -59,4 +61,13 @@ There is no service worker: an open page works offline and syncs later, but load
 
 ## Compatibility code
 
-`pantrylog.*` and unsuffixed `mattismat.*` localStorage keys and the `50414E54` ID prefix in CSV exports come from the app's first name (Pantry Log). The ID prefix must stay so old exports are still recognised. The localStorage fallbacks can be removed once every device has loaded the app since the rename.
+`pantrylog.*` and unsuffixed `mattismat.*` localStorage keys, the old `pantry-log` service handling in `install.sh` and the `50414E54` ID prefix in CSV exports come from the app's first name. The ID prefix must stay so old exports are still recognised.
+
+## Data size and sync cost
+
+Measured on 615 real entries (84 days): 117 KB as JSON, about 27 KB compressed, roughly 190 bytes per entry. That is around 500 KB per year, so the 5 MB limit is about nine years away.
+
+- Every open device asks the server "anything new since revision N?" every 15 seconds. Unchanged, the answer is about 70 bytes; the full data is only downloaded after a change.
+- A change uploads the whole data, compressed (about 27 KB at this size).
+- Old days stay editable. Storing less detail for old entries would save little (compression already handles repeated fields) and would lose amounts and times.
+- When the data passes about 2 MB, split the log into one file per month, load the recent months and fetch older ones on demand, and send only the months that changed. Extend `merge()` and the API together, and add a data version number for the migration.

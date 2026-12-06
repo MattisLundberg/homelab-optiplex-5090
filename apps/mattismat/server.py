@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """MattisMat server: serves the app, handles logins and keeps each user's data. Standard library only."""
-import json, os, shutil, threading, time
+import gzip, json, os, shutil, threading, time, zlib
+from urllib.parse import parse_qs, urlsplit
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -51,7 +52,13 @@ class Handler(BaseHTTPRequestHandler):
     def reply(self, code, body=None, kind="application/json", cookie=None):
         if not isinstance(body, bytes):
             body = json.dumps(body or {}).encode()
+        packed = len(body) > 1024 and "gzip" in self.headers.get("Accept-Encoding", "")
+        if packed:
+            body = gzip.compress(body, 5)
         self.send_response(code)
+        if packed:
+            self.send_header("Content-Encoding", "gzip")
+        self.send_header("Vary", "Accept-Encoding")
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
         for name, value in HEADERS.items():
@@ -74,13 +81,23 @@ class Handler(BaseHTTPRequestHandler):
             size = int(self.headers.get("Content-Length", "0"))
             if self.headers.get("Content-Type") != "application/json" or not 0 < size <= limit:
                 return None
-            value = json.loads(self.rfile.read(size))
+            raw = self.rfile.read(size)
+            encoding = self.headers.get("Content-Encoding", "identity")
+            if encoding == "gzip":  # never inflate past the limit, so a tiny file cannot expand into gigabytes
+                inflater = zlib.decompressobj(31)
+                raw = inflater.decompress(raw, limit + 1)
+                if len(raw) > limit or inflater.unconsumed_tail:
+                    return None
+            elif encoding != "identity":
+                return None
+            value = json.loads(raw)
             return value if isinstance(value, dict) else None
-        except (ValueError, RecursionError):
+        except (ValueError, RecursionError, zlib.error):
             return None
 
     def do_GET(self):
-        path = self.path.split("?")[0]
+        url = urlsplit(self.path)
+        path = url.path
         if path in ("/", "/index.html"):
             return self.reply(200, (ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
         if path != "/api/data":
@@ -89,7 +106,10 @@ class Handler(BaseHTTPRequestHandler):
         if not session:
             return self.reply(401)
         with LOCK:
-            self.reply(200, {**load(session[0]), "user": session[0]})
+            doc = load(session[0])
+        if parse_qs(url.query).get("rev") == [str(doc["rev"])]:  # nothing new: a tiny answer instead of all the data
+            return self.reply(200, {"rev": doc["rev"], "user": session[0], "unchanged": True})
+        self.reply(200, {**doc, "user": session[0]})
 
     def do_POST(self):
         new = self.body(1000)

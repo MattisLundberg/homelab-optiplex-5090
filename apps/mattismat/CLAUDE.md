@@ -1,6 +1,6 @@
 # MattisMat: notes for future changes
 
-Read `README.md` and `docs/architecture.md` first; `docs/operations.md` covers running it. This folder is the only source of truth; earlier chat sessions and their files are not needed.
+Read `README.md` and `docs/architecture.md` first. This folder is the only source of truth; earlier chat sessions and their files are not needed.
 
 ## Owner's preferences
 
@@ -17,11 +17,11 @@ Read `README.md` and `docs/architecture.md` first; `docs/operations.md` covers r
 - Keep existing data working: migrate old shapes, and extend `merge()` for new top-level keys.
 - Standard library only on the server unless the owner agrees otherwise. No build step.
 - Escape all user and imported text with `esc()`.
-- Every data endpoint requires a session; the user comes from the session only. See `docs/security.md`.
+- Every data endpoint requires a session; the user comes from the session only. See `docs/public-access.md`.
 - Keep security headers, lockouts and tests intact. Never log PINs, and only log names that passed `auth.NAME`. The CSP forbids external resources and eval.
 - Update the root `CHANGELOG.md` and these docs with each change.
 - Run `python3 tests/test_app.py` before handing over.
 
 ## Possible next steps
 
-Docker switch-over; splitting and formatting `index.html` (it is compact and dense); saving past entries as ingredients or meals; weight tracking; service worker for offline loading.
+Docker switch-over; splitting and formatting `index.html` (it is compact and dense); weight tracking; goals stored per day; service worker for offline loading; splitting the log by month when the data passes about 2 MB (see docs/architecture.md).

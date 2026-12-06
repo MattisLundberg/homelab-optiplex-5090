@@ -9,7 +9,7 @@ A small self-hosted calorie and macro tracker, built mainly for the phone. *Mat*
 - Log into Breakfast, Lunch, Dinner or Snacks on any day.
 - Saved **ingredients**: values per 100 g, per 100 ml (drinks) or per serving, with an optional unit such as a slice or a can.
 - Saved **meals**: built from saved ingredients, typed-in lines, or both.
-- One-off entries, copying from the day before, remove with undo.
+- One-off entries, either as totals or from per-100 g or per-100 ml values plus the amount eaten (the amount can be a sum such as `350/2`). Saved meals can be logged with a number of servings. Copy from the day before, remove with undo.
 - Accounts with a name and PIN; each user has separate data.
 - Sync between devices through your own server.
 - CSV import and export in the Simple Calories layout, plus full JSON backup.

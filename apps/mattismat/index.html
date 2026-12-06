@@ -72,6 +72,9 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const shift=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
 const num=v=>{const n=parseFloat(String(v??'').replace(/\s/g,'').replace(',','.'));return isFinite(n)&&n>0?n:0};
 const r=n=>Math.round(n*10)/10;
+/* amounts may be typed as a sum: 350/2 or 2*150 */
+const parseAmt=v=>{const m=String(v).match(/^\s*(\d+(?:[.,]\d+)?)\s*([\/*x×])\s*(\d+(?:[.,]\d+)?)\s*$/i);if(!m)return num(v);const a=num(m[1]),b=num(m[2+1]);return m[2]==='/'?(b?a/b:0):a*b};
+const scale=(t,k)=>{const o={};M.forEach(m=>o[m]=r(t[m]*k));return o};
 const seed=()=>({goal:2000,pgoal:0,foods:[],meals:[],log:[]});
 let S=seed(), stored=true;
 try{const t=localStorage.getItem(KEY);if(t)S=JSON.parse(t)}catch(e){stored=false}
@@ -166,6 +169,7 @@ function sheet(){
  }else if(ui.v==='quick'){
   const e=ui.d;
   h=head(ui.eid?'Edit entry':'One-off entry')+`<div class="card">${slotSel()}${field('name','Name',e.name,false)}<div class="grid">${field('kcal','kcal',e.kcal)}${field('p','Protein g',e.p)}${field('c','Carbs g',e.c)}${field('f','Fat g',e.f)}</div>
+  ${ui.eid?'':`<label>The values above are for<select id="qbasis"><option value="all">the whole entry</option><option value="100g">100 g</option><option value="100ml">100 ml</option></select></label><div id="qamt" hidden>${field('qa','Amount eaten (g)','')}<div class="mut">You can type a sum, such as 350/2 for half of a 350 g pizza.</div></div>`}<div id="prev"></div>
   <button class="go" data-a="savequick">${ui.eid?'Update entry':'Add to log'}</button><button data-a="keep">Add to saved ingredients</button>
   ${ui.eid?'<div class="row"><button data-a="again">Add a copy today</button><button data-a="delentry">Remove entry</button></div>':''}</div>`;
  }else if(ui.v==='build'){
@@ -176,13 +180,13 @@ function sheet(){
    return `<div class="row between"><b style="min-width:0">${esc(f.name)}</b>${rm}</div><div class="grid"><label>Amount<input class="ia" data-n="${n}" inputmode="decimal" value="${i.amt}"></label><label>Unit<select class="im" data-n="${n}">${modes(f).map(m=>`<option value="${m}" ${m===i.mode?'selected':''}>${m==='unit'?esc(f.unit||'serving'):m==='ml'?'ml':'grams'}</option>`).join('')}</select></label></div>`}).join('')}
   <button data-a="custom">Type in an ingredient or the whole meal</button>
   <label>Or pick a saved ingredient<select id="ing"><option value="">Choose one</option>${S.foods.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select></label>
-  <div id="prev"></div>${ui.manage?`<button class="go" data-a="savemeal">Save meal</button>${ui.mid?'<button data-a="delmeal">Delete meal</button>':''}`:`<button class="go" data-a="logmeal">Add to ${dayName()}</button><button data-a="savemeal">${ui.mid?'Save changes to meal':'Save to saved meals'}</button>`}</div>`;
+  ${ui.manage?'':field('mult','Servings (2 for two of this meal)',ui.mult??'1')}<div id="prev"></div>${ui.manage?`<button class="go" data-a="savemeal">Save meal</button>${ui.mid?'<button data-a="delmeal">Delete meal</button>':''}`:`<button class="go" data-a="logmeal">Add to ${dayName()}</button><button data-a="savemeal">${ui.mid?'Save changes to meal':'Save to saved meals'}</button>`}</div>`;
  }
  if(ui.v==='pin'){
   const pin=(id,l,a)=>`<label>${l}<input id="${id}" type="password" inputmode="numeric" maxlength="8" autocomplete="${a}" required></label>`;
   h=head('Change PIN')+`<form class="card" id="pinform">${pin('pcur','Current PIN','current-password')}${pin('pnew','New PIN, 4 to 8 digits','new-password')}${pin('prep','Repeat new PIN','new-password')}<div id="pinmsg" class="over" role="alert"></div><button class="go">Save new PIN</button></form>`;
  }
- $('#sh').innerHTML=h;preview();gw();
+ $('#sh').innerHTML=h;preview();gw();qb();
 }
 const row=(a,id,name,sub,k)=>`<button class="item" data-a="${a}" data-v="${esc(id)}"><span>${esc(name)}<small>${esc(sub)}</small></span><b>${Math.round(k)} kcal</b></button>`;
 const per=f=>f.basis==='unit'?'per '+(f.unit||'serving'):'per 100 '+(vol(f)?'ml':'g')+(f.grams?' · 1 '+(f.unit||'unit')+' = '+f.grams+(vol(f)?' ml':' g'):'');
@@ -197,18 +201,25 @@ function results(){
 }
 function preview(){
  const p=$('#prev');if(!p||!ui)return;
- const t=ui.v==='amount'?calc(food(ui.fid),num(ui.amt),ui.mode):sum(ui.items.map(itemCalc));
+ const t=ui.v==='amount'?calc(food(ui.fid),num(ui.amt),ui.mode):ui.v==='quick'?oneOff().d:scale(sum(ui.items.map(itemCalc)),mult());
  p.innerHTML=`<span class="big">${Math.round(t.kcal)}</span> kcal<div class="mut">${line(t)}</div>`;
 }
+function qb(){const b=$('#qbasis');if(!b)return;$('#qamt').hidden=b.value==='all';$('#qamt label').firstChild.textContent='Amount eaten ('+(b.value==='100ml'?'ml':'g')+')';preview()}
 function gw(){const b=$('#basis');if(!b)return;$('#gw').hidden=b.value==='unit';const l=$('#gw label').firstChild;l.textContent=(b.value==='100ml'?'Millilitres':'Grams')+' in 1 unit (optional)'}
 const val=id=>$('#'+id).value.trim();
 const typed=()=>({name:val('name'),kcal:num(val('kcal')),p:num(val('p')),c:num(val('c')),f:num(val('f'))});
+/* totals for a one-off entry; with per-100 values they are worked out from the amount eaten */
+function oneOff(){const d=typed(),per=ui.eid?'all':($('#qbasis')?.value||'all');
+ if(per==='all')return {d,per,detail:'one-off entry'};
+ const u=per==='100ml'?'ml':'g',amt=parseAmt(val('qa')),raw={...d};M.forEach(m=>d[m]=r(d[m]*amt/100));
+ return {d,raw,per,amt,detail:`${r(amt)} ${u} (${raw.kcal} kcal per 100 ${u})`};}
 const close=()=>{ui=null;sheet()};
 const pick=(fid,slot)=>{const f=food(fid),mode=modes(f)[0];ui={v:'amount',fid,mode,amt:defAmt(f,mode),slot};sheet()};
 /* a named meal is logged as one line; an unnamed mix is logged ingredient by ingredient */
-function mealEntries(name,mid,items,slot){
- if(name){const t=sum(items.map(itemCalc));M.forEach(m=>t[m]=r(t[m]));return [{id:uid(),date:day,slot,name,mid,detail:items.map(i=>i.fid?itemName(i):cleanItem(i,name).name).join(', '),...t}]}
- return items.map(i=>i.fid?entry(food(i.fid),num(i.amt),i.mode,slot):{id:uid(),date:day,slot,detail:'one-off entry',...cleanItem(i)});
+const mult=()=>ui.manage||ui.mult===undefined?1:num(ui.mult);
+function mealEntries(name,mid,items,slot,k=1){
+ if(name){const t=scale(sum(items.map(itemCalc)),k);return [{id:uid(),date:day,slot,name,mid,detail:(k!==1?r(k)+' servings: ':'')+items.map(i=>i.fid?itemName(i):cleanItem(i,name).name).join(', '),...t}]}
+ return items.map(i=>i.fid?entry(food(i.fid),num(i.amt)*k,i.mode,slot):{id:uid(),date:day,slot,detail:k!==1?r(k)+' servings':'one-off entry',...scale(cleanItem(i),k),name:cleanItem(i).name});
 }
 const named=n=>{if(!n)toast('Give it a name first');return n};
 
@@ -242,14 +253,14 @@ const A={
  tomeal:()=>{const f=food(ui.fid),used=S.meals.some(m=>m.items.some(i=>i.fid===f.id)),mid=uid();
   change('Added to saved meals',()=>{S.meals.unshift({id:mid,name:f.name,items:[cleanItem({name:f.name,...calc(f,defAmt(f,modes(f)[0]),modes(f)[0])},f.name)]});if(!used&&f.basis==='unit')S.foods=S.foods.filter(x=>x.id!==f.id)});A.homemeal(mid)},
  quickform:()=>{ui={v:'quick',d:{},slot:val('slot')};sheet()},
- savequick:()=>{const d=typed(),slot=val('slot'),id=ui.eid;if(!named(d.name))return;
-  change(id?'Updated':'Added '+d.name,()=>{if(id){const e=S.log.find(x=>x.id===id);Object.assign(e,d,{slot,fid:null})}else S.log.push({id:uid(),date:day,slot,detail:'one-off entry',...d})});close()},
- keep:()=>{const d=typed();if(!named(d.name))return;change('Saved to your ingredients',()=>S.foods.unshift({id:uid(),basis:'unit',unit:'serving',grams:0,...d}))},
+ savequick:()=>{const o=oneOff(),d=o.d,slot=val('slot'),id=ui.eid;if(!named(d.name))return;if(o.per!=='all'&&!o.amt)return toast('Enter how much you ate');
+  change(id?'Updated':'Added '+d.name,()=>{if(id){const e=S.log.find(x=>x.id===id);Object.assign(e,d,{slot,fid:null})}else S.log.push({id:uid(),date:day,slot,detail:o.detail,...d})});close()},
+ keep:()=>{const o=oneOff(),d=o.raw||o.d;if(!named(d.name))return;change('Saved to your ingredients',()=>S.foods.unshift({id:uid(),basis:o.per==='all'?'unit':o.per,unit:o.per==='all'?'serving':'',grams:0,...d}))},
  build:()=>{ui={v:'build',items:[],name:'',slot:val('slot')};sheet()},
  meal:v=>{const m=S.meals.find(x=>x.id===v);ui={v:'build',mid:v,name:m.name,items:mealItems(m).map(i=>({...i})),slot:val('slot')};sheet()},
  custom:()=>{ui.items.push({});sheet()},
  rm:v=>{ui.items.splice(+v,1);sheet()},
- logmeal:()=>{if(!ui.items.length)return toast('Add an ingredient first');const es=mealEntries(val('mname'),ui.mid,ui.items,val('slot'));change('Added to log',()=>S.log.push(...es));close()},
+ logmeal:()=>{if(!ui.items.length)return toast('Add an ingredient first');const k=mult();if(!k)return toast('Enter how many servings');const es=mealEntries(val('mname'),ui.mid,ui.items,val('slot'),k);change('Added to log',()=>S.log.push(...es));close()},
  savemeal:()=>{const name=named(val('mname'));if(!name)return;if(!ui.items.length)return toast('Add an ingredient first');const id=ui.mid||uid(),items=ui.items.map(i=>cleanItem(i,name));
   change('Saved '+name,()=>{const i=S.meals.findIndex(x=>x.id===id);if(i<0)S.meals.unshift({id,name,items});else S.meals[i]={id,name,items}});ui.mid=id;ui.manage?close():sheet()},
  delmeal:()=>{const id=ui.mid;change('Meal deleted',()=>S.meals=S.meals.filter(x=>x.id!==id));close()},
@@ -326,6 +337,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)
 document.addEventListener('input',e=>{const t=e.target;if(!ui)return;
  if(t.id==='q'){ui.q=t.value;$('#results').innerHTML=results()}
  if(t.id==='amt'){ui.amt=t.value;preview()}
+ if(t.id==='mult'){ui.mult=t.value;preview()}
+ if(ui.v==='quick'&&/^(kcal|p|c|f|qa)$/.test(t.id))preview()
  if(t.id==='mname')ui.name=t.value;
  if(t.classList.contains('ci')){ui.items[t.dataset.n][t.dataset.k]=t.value;preview()}
  if(t.classList.contains('ia')){ui.items[t.dataset.n].amt=t.value;preview()}});
@@ -333,6 +346,7 @@ document.addEventListener('change',async e=>{const t=e.target;
  if(t.id==='goal'||t.id==='pgoal'){S[t.id]=Math.round(num(t.value));save();render()}
  if(t.id==='slot')ui.slot=t.value;
  if(t.id==='basis')gw();
+ if(t.id==='qbasis')qb();
  if(t.id==='ing'&&t.value){const f=food(t.value),mode=modes(f)[0];ui.items.push({fid:f.id,mode,amt:defAmt(f,mode)});sheet()}
  if(t.classList.contains('im')){const i=ui.items[t.dataset.n];i.mode=t.value;i.amt=defAmt(food(i.fid),i.mode);sheet()}
  if(t.id==='file'&&t.files[0]){try{importText(await t.files[0].text())}catch(x){toast('Could not read that file')}}});

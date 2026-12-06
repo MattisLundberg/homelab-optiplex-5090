@@ -164,6 +164,24 @@ def run(url, manage_users):
         assert "Millilitres drunk" in a.inner_text("#sh") and a.input_value("#amt") == "100"
         a.fill("#amt", "250"); a.click("[data-a=log]")
         assert a.evaluate("S.log.at(-1).detail") == "250 ml" and a.evaluate("S.log.at(-1).kcal") == 105
+        # one-off entry from per-100 values, typed as half of a 350 g pizza
+        a.click("nav [data-v=Today]"); a.click("#addbtn"); a.click("#sh [data-a=quickform]")
+        a.fill("#name", "Example pizza"); a.fill("#kcal", "262"); a.fill("#p", "11"); a.fill("#c", "31"); a.fill("#f", "9.5")
+        a.select_option("#qbasis", "100g"); assert "Amount eaten (g)" in a.inner_text("#qamt")
+        a.fill("#qa", "350/2"); assert "459" in a.inner_text("#prev")
+        a.click("[data-a=keep]"); assert a.evaluate("S.foods.some(f => f.name === 'Example pizza' && f.basis === '100g' && f.kcal === 262)")
+        a.click("[data-a=savequick]")
+        last = a.evaluate("S.log.at(-1)")
+        assert last["kcal"] == 458.5 and last["detail"] == "175 g (262 kcal per 100 g)", last
+        a.click("#addbtn"); a.click("#sh [data-a=quickform]"); a.fill("#name", "Zero"); a.select_option("#qbasis", "100ml"); a.click("[data-a=savequick]")
+        assert a.evaluate("S.log.at(-1).name") == "Example pizza" and "Enter how much" in a.inner_text("#toast")
+        a.click("#sh [data-a=close]")
+        # two of a saved meal
+        a.click("nav [data-v=Meals]"); a.click("[data-a=newmeal]"); a.fill("#mname", "Example sandwich"); a.click("[data-a=custom]"); a.fill("#ci0kcal", "300"); a.click("[data-a=savemeal]")
+        a.click("nav [data-v=Today]"); a.click("#addbtn"); a.click("#sh [data-a=meal] >> text=Example sandwich")
+        assert a.input_value("#mult") == "1"; a.fill("#mult", "2"); assert "600" in a.inner_text("#prev")
+        a.click("[data-a=logmeal]"); last = a.evaluate("S.log.at(-1)")
+        assert last["name"] == "Example sandwich" and last["kcal"] == 600 and last["detail"].startswith("2 servings"), last
         # changing the PIN in the app
         a.click("nav [data-v=Settings]"); a.click("[data-a=pin]")
         a.fill("#pcur", "4826"); a.fill("#pnew", "5937"); a.fill("#prep", "5938"); a.click("#pinform button")

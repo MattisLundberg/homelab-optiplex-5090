@@ -48,6 +48,14 @@ sudo tailscale serve --bg 8080
 - It has had no independent security review.
 - If someone only needs access occasionally, inviting them to Tailscale is safer than Funnel.
 
+## Blocking countries, and where to keep the address
+
+**Country blocking is not possible with Funnel.** Tailscale's Funnel documentation describes no country or address filter. Its access controls only decide which of your devices may create a Funnel, not who may visit it. The app cannot do it either, because it does not see visitors' addresses. A country block would also stop family who travel, and a VPN gets around it. The lockouts, 6-digit PINs and the habit of turning Funnel off when unused do more.
+
+If you want real filtering, the options all involve more work and more risk: put a service such as Cloudflare in front with your own domain and a router port forward (which exposes your home connection), or invite people into your tailnet so nothing is public. The tailnet invite is the safer choice for regular users.
+
+**Do not put the full address in this repository.** It is public, it names your tailnet and machine, and it would point scanners straight at the login page. Anyone who is told the address will still find it, so keep it in your own notes or a password manager and give it only to people you invite. The docs here use placeholders.
+
 ## Reading the logs
 
 The server writes one line per event to the system journal. Passwords and PINs are never logged, and ordinary page loads are not logged.

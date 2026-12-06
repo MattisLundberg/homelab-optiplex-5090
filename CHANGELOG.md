@@ -4,6 +4,8 @@ This file documents significant changes, additions and modifications to the home
 
 ## 2026-12-06 – MattisMat drinks
 
+- The "Copy from day before" button now names the foods and shows kcal.
+- The server logs successful logins, logouts and PIN changes. Added a security checklist and log guide.
 - Ingredients can now be per 100 ml, for drinks, and logged in millilitres.
 
 ## 2026-12-05 – MattisMat accounts

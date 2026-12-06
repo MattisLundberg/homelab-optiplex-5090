@@ -130,7 +130,7 @@ function render(){
  </div><div class="log">${SLOTS.map(s=>{const es=today.filter(e=>e.slot===s),prev=S.log.filter(e=>e.date===shift(day,-1)&&e.slot===s);
   return `<div class="card"><div class="row between"><h3>${s}</h3><span class="mut">${Math.round(sum(es).kcal)} kcal</span></div>
   <div>${es.map(e=>`<div class="ent"><button class="item" data-a="entry" data-v="${esc(e.id)}"><span>${esc(e.name)}<small>${esc(e.detail)} · ${line(e)}</small></span><b>${Math.round(e.kcal)}</b></button><button class="x" data-a="quickdel" data-v="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">×</button></div>`).join('')}</div>
-  <div class="row"><button data-a="open" data-v="${s}">Add</button>${prev.length?`<button data-a="prev" data-v="${s}">Copy ${s.toLowerCase()} from ${day===now?'yesterday':'day before'} (${Math.round(sum(prev).kcal)})</button>`:''}</div></div>`}).join('')}</div>`;
+  <div class="row"><button data-a="open" data-v="${s}">Add</button>${prev.length?`<button data-a="prev" data-v="${s}">Copy ${s.toLowerCase()} from ${day===now?'yesterday':'day before'}: ${esc(prev.slice(0,3).map(e=>e.name).join(', '))}${prev.length>3?` and ${prev.length-3} more`:''} (${Math.round(sum(prev).kcal)} kcal)</button>`:''}</div></div>`}).join('')}</div>`;
  views.Meals=`<h2>Meals</h2>${saved('Saved meals',S.meals.map(m=>row('homemeal',m.id,m.name,mealItems(m).map(itemName).join(', '),mealTotal(m).kcal)),'newmeal','Create a meal','No saved meals yet. Save the things you eat often as meals.')}`;
  views.Ingredients=`<h2>Ingredients</h2>${saved('Saved ingredients',S.foods.map(f=>row('homefood',f.id,f.name,per(f),f.kcal)),'newfood','Create an ingredient','No saved ingredients yet.')}`;
  views.Settings=`<h2>Settings</h2>

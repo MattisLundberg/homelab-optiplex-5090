@@ -147,6 +147,11 @@ def run(url, manage_users):
         assert c.evaluate("S.log.length + S.meals.length") == 0
         c.click("nav [data-v=Settings]"); c.click("[data-a=logout]"); c.wait_for_selector("#loginform")
         assert c.evaluate("Object.keys(localStorage)") == [] and c.is_hidden("#app")
+        # the copy button names the foods and the unit
+        a.click("nav [data-v=Today]")
+        a.evaluate("day = iso(new Date()); S.log.push({id: 'copytest', date: shift(day, -1), slot: 'Dinner', name: 'Example stew', detail: '', kcal: 550, p: 0, c: 0, f: 0}); render()")
+        assert a.inner_text("[data-a=prev][data-v=Dinner]") == "Copy dinner from yesterday: Example stew (550 kcal)"
+        a.evaluate("S.log = S.log.filter(e => e.id !== 'copytest'); save(); render()")
         # drinks per 100 ml, with a can size
         a.click("nav [data-v=Ingredients]"); a.click("[data-a=newfood]")
         a.fill("#name", "Example cola"); a.select_option("#basis", "100ml"); a.fill("#kcal", "42"); a.fill("#unit", "can"); a.fill("#grams", "330")

@@ -18,7 +18,7 @@ Read `README.md` and `docs/architecture.md` first. This folder is the only sourc
 - Standard library only on the server unless the owner agrees otherwise. No build step.
 - Escape all user and imported text with `esc()`.
 - Every data endpoint requires a session; the user comes from the session only. See `docs/public-access.md`.
-- Keep security headers, lockouts and tests intact. The CSP forbids external resources and eval.
+- Keep security headers, lockouts and tests intact. Never log PINs, and only log names that passed `auth.NAME`. The CSP forbids external resources and eval.
 - Update the root `CHANGELOG.md` and these docs with each change.
 - Run `python3 tests/test_app.py` before handing over.
 

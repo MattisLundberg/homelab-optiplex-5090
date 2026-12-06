@@ -58,6 +58,7 @@ python3 manage_users.py list
 - After 30 wrong tries across all names within 15 minutes, all new logins pause. `unlock <name>` clears this too.
 - A login lasts 90 days on that device. Locks do not affect devices already logged in.
 - On iPhone, the home screen app asks for its own login, separate from Safari.
+- The journal records logins, failed attempts and PIN changes, but not IP addresses. See [docs/public-access.md](docs/public-access.md).
 - Log out in Settings. This removes that account's cached data from the device.
 - The server owner can read everyone's data. Tell the people you invite.
 
@@ -134,7 +135,7 @@ Export: **Settings, Export for Simple Calories**. Import: **Settings, Import a C
 
 ```bash
 systemctl status mattismat
-journalctl -u mattismat -n 50
+journalctl -u mattismat -n 50          # see docs/public-access.md for what the lines mean
 curl -si http://127.0.0.1:8080/api/data | head -n 1   # 401 means running
 python3 ~/mattismat/manage_users.py list
 tailscale serve status

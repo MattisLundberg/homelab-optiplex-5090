@@ -59,4 +59,4 @@ There is no service worker: an open page works offline and syncs later, but load
 
 ## Compatibility code
 
-`pantrylog.*` and unsuffixed `mattismat.*` localStorage keys, the old `pantry-log` service handling in `install.sh` and the `50414E54` ID prefix in CSV exports come from the app's first name. The ID prefix must stay so old exports are still recognised.
+`pantrylog.*` and unsuffixed `mattismat.*` localStorage keys and the `50414E54` ID prefix in CSV exports come from the app's first name (Pantry Log). The ID prefix must stay so old exports are still recognised. The localStorage fallbacks can be removed once every device has loaded the app since the rename.

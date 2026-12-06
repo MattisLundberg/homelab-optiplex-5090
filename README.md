@@ -1,12 +1,21 @@
 # homelab-optiplex-5090
-Documentation on what I do with my Optiplex 5090 homelab running Ubuntu Server.
+
+Documentation and apps for my Dell OptiPlex 5090 homelab running Ubuntu Server.
 
 ## Contents
 
 | Folder | What is in it |
 |---|---|
-| [infrastructure/](infrastructure/) | Hardware, operating system, networking and remote access |
+| [infrastructure/](infrastructure/) | [Hardware](infrastructure/hardware.md), [operating system](infrastructure/operating-system.md), [network and remote access](infrastructure/network-and-remote-access.md) |
 | [apps/mattismat/](apps/mattismat/) | MattisMat, a self-hosted food tracker |
-| [notes/](notes/) | Troubleshooting notes |
+| [troubleshooting/](troubleshooting/) | Write-ups of problems and how they were fixed |
 
 See [CHANGELOG.md](CHANGELOG.md) for history.
+
+## Open items and ideas
+
+- Verify the BIOS AC recovery setting (power on after a power cut).
+- Identify and put the second drive (`sda`) to use.
+- Install Docker and test the MattisMat container setup.
+- Monitoring, automated backups, network-wide DNS and virtualization experiments.
+- Move from Wi-Fi to a wired Ethernet connection.

@@ -1,13 +1,20 @@
-# Homelab Changelog
+# Changelog
 
-This file documents significant changes, additions and modifications to the homelab infrastructure.
+Significant changes to the homelab and its apps, newest first.
+
+## 2026-12-06 – Repository cleanup
+
+- Merged the networking, remote access and OS network notes into `infrastructure/network-and-remote-access.md`, and renamed `infrastructure.md` to `hardware.md`.
+- Renamed `notes/troubleshooting1.md` to `troubleshooting/slow-boot.md`.
+- MattisMat docs are now the README (using the app), `docs/operations.md` (running it, including Docker), `docs/security.md` and `docs/architecture.md`.
+- Removed the one-time Pantry Log migration from `install.sh`.
 
 ## 2026-12-06 – MattisMat drinks
 
+- Replaced the long "Copy from day before" button with a compact **Copy previous** button next to Add. It opens a list of the day before's entries to tick, with a choice of which meal to copy from and to.
 - Fixed kcal left being 1 too high when the day's total ended in .5.
 - Saved meals can be logged with a number of servings.
 - One-off entries can use per-100 g or per-100 ml values with the amount eaten.
-- The "Copy from day before" button now names the foods and shows kcal.
 - The server logs successful logins, logouts and PIN changes. Added a security checklist and log guide.
 - Ingredients can now be per 100 ml, for drinks, and logged in millilitres.
 
@@ -20,51 +27,18 @@ This file documents significant changes, additions and modifications to the home
 
 ## 2026-12-05 – MattisMat
 
-### Applications
 - Built MattisMat, a self-hosted calorie and macro tracker (first working name: Pantry Log).
 - Runs as a Python systemd service, reached over Tailscale Serve and used from computer and phone.
 - Syncs between devices and keeps daily data backups on the server.
 - Added saved meals and ingredients, week and month goal views, and a desktop layout.
 - Added Simple Calories CSV import and export.
-
-### Repository
 - Added the app source, deploy script, tests and documentation under `apps/mattismat/`.
 - Prepared Docker files (not yet built or run) and a plan for public access with profiles and PINs (not yet built).
 
-## 2026-11-25 – Initial Setup
+## 2026-11-25 – Initial setup
 
-### Hardware
-- Set up Dell OptiPlex 5090 Micro as the primary homelab server.
-- Intel Core i5-10500T CPU (6 cores / 12 threads).
-- 32 GB RAM.
-- Approximately 240 GB NVMe storage.
-
-### Operating System
-- Installed Ubuntu Server 26.04.1 LTS.
-- Changed system hostname to optiplex-5090.
-- Configured the machine for headless operation.
-
-### Networking
-- Configured Wi-Fi as the primary network connection.
-- Identified Ethernet interface as enp0s31f6.
-- Configured Ethernet as optional in Netplan to prevent unnecessary boot delays.
-- Installed Tailscale for secure remote connectivity.
-- Connected server and Ubuntu laptop to the same Tailnet.
-
-### Remote Access
-- Installed OpenSSH Server.
-- Enabled SSH at boot.
-- Enabled Tailscale at boot.
-- Verified remote SSH access through Tailscale.
-- Verified connectivity after reboot.
-
-### System Administration
-- Configured SSH and Tailscale to start automatically.
+- Set up the Dell OptiPlex 5090 Micro as the homelab server and installed Ubuntu Server 26.04.1 LTS, headless, with hostname `optiplex-5090`.
+- Installed OpenSSH and Tailscale, both starting at boot, and verified remote access after a reboot.
+- Configured Wi-Fi as the primary connection and Ethernet as optional, which fixed a 3-minute boot delay.
 - Disabled sleep and hibernation.
-- Investigated BIOS automatic power recovery settings.
-- Resolved slow boot caused by network-online waiting for an unavailable Ethernet connection.
-
-### Documentation
-- Created initial homelab documentation structure.
-- Documented hardware specifications.
-- Documented operating system configuration.
+- Created the documentation structure for hardware and the operating system.

@@ -9,7 +9,7 @@ installed=no
 if systemctl cat mattismat.service >/dev/null 2>&1; then
   installed=yes
   if ! systemctl is-enabled --quiet mattismat; then
-    echo "The mattismat service is disabled. If you moved to Docker, see docs/docker.md."; exit 1
+    echo "The mattismat service is disabled. If you moved to Docker, see docs/operations.md."; exit 1
   fi
 fi
 

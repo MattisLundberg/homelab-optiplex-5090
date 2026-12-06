@@ -55,6 +55,8 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-width:488px;mar
 @media (min-width:520px){.addrow{grid-template-columns:repeat(3,1fr)}.addrow button:last-child{grid-column:auto}}
 #sheet:not([hidden])~#toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .item{padding:14px 0}.ent .item{padding:12px 0}
+.pick{flex-direction:row;align-items:center;gap:12px;border-top:1px solid var(--line);padding:12px 0;font-size:16px;color:var(--fg)}.pick input{width:auto;flex:none;min-height:0;transform:scale(1.3)}.pick span{flex:1;min-width:0;overflow-wrap:anywhere}.pick small{display:block;color:var(--mut);font-size:13px}.pick b{white-space:nowrap}
+button:disabled{opacity:.5;cursor:default}
 </style>
 <main id="app"></main>
 <div id="fab"><button id="addbtn" class="go" data-a="open">Add meal or ingredient</button><nav aria-label="Sections"></nav></div>
@@ -118,9 +120,11 @@ function calendar(){
  <div class="week">${['Mo','Tu','We','Th','Fr','Sa','Su'].map(x=>`<span>${x}</span>`).join('')}${'<span></span>'.repeat(weekday(month))}${Array.from({length:n},(_,i)=>cell(shift(month,i))).join('')}</div></div>
  <div class="calnav two">${today}<button data-a="month">Show week</button></div>`;
 }
+const prevEntries=slot=>S.log.filter(e=>e.date===shift(day,-1)&&e.slot===slot);
+const prevName=()=>day===iso(new Date())?'yesterday':'the day before';
 const dayName=()=>{const now=iso(new Date());return day===now?'today':day===shift(now,-1)?'yesterday':new Date(day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
 function render(){
- const today=S.log.filter(e=>e.date===day),t=sum(today),left=S.goal-Math.round(t.kcal),now=iso(new Date());
+ const today=S.log.filter(e=>e.date===day),t=sum(today),left=S.goal-Math.round(t.kcal),now=iso(new Date()),hasPrev=S.log.some(e=>e.date===shift(day,-1));
  const title=day===now?'Today':day===shift(now,-1)?'Yesterday':new Date(day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
  const views={};
  views.Today=`<div class="side"><div class="row between"><button data-a="day" data-v="-1" aria-label="Previous day">‹</button><h2>${title}</h2><button data-a="day" data-v="1" aria-label="Next day">›</button></div>
@@ -130,10 +134,10 @@ function render(){
  <div class="bar"><i class="${left<0?'over':''}" style="width:${Math.min(100,t.kcal/(S.goal||1)*100)}%"></i></div>
  <div class="mut">${Math.round(t.kcal)} eaten of ${S.goal}</div>
  <div class="macros"><div><b style="color:var(--p)">${r(t.p)} g</b><span class="mut">Protein${S.pgoal?' / '+S.pgoal:''}</span></div><div><b style="color:var(--c)">${r(t.c)} g</b><span class="mut">Carbs</span></div><div><b style="color:var(--f)">${r(t.f)} g</b><span class="mut">Fat</span></div></div></div>
- </div><div class="log">${SLOTS.map(s=>{const es=today.filter(e=>e.slot===s),prev=S.log.filter(e=>e.date===shift(day,-1)&&e.slot===s);
+ </div><div class="log">${SLOTS.map(s=>{const es=today.filter(e=>e.slot===s);
   return `<div class="card"><div class="row between"><h3>${s}</h3><span class="mut">${Math.round(sum(es).kcal)} kcal</span></div>
   <div>${es.map(e=>`<div class="ent"><button class="item" data-a="entry" data-v="${esc(e.id)}"><span>${esc(e.name)}<small>${esc(e.detail)} · ${line(e)}</small></span><b>${Math.round(e.kcal)}</b></button><button class="x" data-a="quickdel" data-v="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">×</button></div>`).join('')}</div>
-  <div class="row"><button data-a="open" data-v="${s}">Add</button>${prev.length?`<button data-a="prev" data-v="${s}">Copy ${s.toLowerCase()} from ${day===now?'yesterday':'day before'}: ${esc(prev.slice(0,3).map(e=>e.name).join(', '))}${prev.length>3?` and ${prev.length-3} more`:''} (${Math.round(sum(prev).kcal)} kcal)</button>`:''}</div></div>`}).join('')}</div>`;
+  <div class="row"><button data-a="open" data-v="${s}">Add</button>${hasPrev?`<button data-a="copyprev" data-v="${s}">Copy previous</button>`:''}</div></div>`}).join('')}</div>`;
  views.Meals=`<h2>Meals</h2>${saved('Saved meals',S.meals.map(m=>row('homemeal',m.id,m.name,mealItems(m).map(itemName).join(', '),mealTotal(m).kcal)),'newmeal','Create a meal','No saved meals yet. Save the things you eat often as meals.')}`;
  views.Ingredients=`<h2>Ingredients</h2>${saved('Saved ingredients',S.foods.map(f=>row('homefood',f.id,f.name,per(f),f.kcal)),'newfood','Create an ingredient','No saved ingredients yet.')}`;
  views.Settings=`<h2>Settings</h2>
@@ -145,7 +149,7 @@ function render(){
  $('nav').innerHTML=Object.keys(views).map(v=>`<button data-a="tab" data-v="${v}" ${v===tab?'class="on" aria-current="page"':''}>${v}</button>`).join('');
 }
 
-const slotSel=()=>`<label>Log under<select id="slot">${SLOTS.map(s=>`<option ${s===ui.slot?'selected':''}>${s}</option>`).join('')}</select></label>`;
+const slotSel=(l='Log under')=>`<label>${l}<select id="slot">${SLOTS.map(s=>`<option ${s===ui.slot?'selected':''}>${s}</option>`).join('')}</select></label>`;
 const head=t=>`<div class="row between"><h2>${t}</h2><button data-a="close">Close</button></div>`;
 const field=(id,l,v,dec=true)=>`<label>${l}<input id="${id}" ${dec?'inputmode="decimal"':''} value="${esc(v??'')}" autocomplete="off"></label>`;
 function sheet(){
@@ -159,6 +163,11 @@ function sheet(){
   h=head(esc(f.name))+`<div class="card">${slotSel()}<div class="row">${modes(f).map(m=>`<button class="${m===ui.mode?'on':''}" data-a="mode" data-v="${m}">${m==='unit'?esc(f.unit||'serving'):m==='ml'?'Millilitres':'Grams'}</button>`).join('')}</div>
   ${field('amt',ui.mode==='ml'?'Millilitres drunk':ui.mode==='g'?'Grams eaten':'How many',ui.amt)}<div id="prev"></div><button class="go" data-a="log">${ui.eid?'Update entry':'Add to log'}</button>
   ${ui.eid?'<div class="row"><button data-a="again">Add a copy today</button><button data-a="delentry">Remove entry</button></div>':''}</div>`;
+ }else if(ui.v==='copy'){
+  const es=prevEntries(ui.from),on=es.filter(e=>!ui.skip.includes(e.id)),have=SLOTS.filter(x=>prevEntries(x).length);
+  h=head('Copy from '+prevName())+`<div class="card"><div class="grid"><label>Copy from<select id="from">${have.map(x=>`<option ${x===ui.from?'selected':''}>${x}</option>`).join('')}</select></label>${slotSel('Copy to')}</div>
+  <div>${es.map(e=>`<label class="pick"><input type="checkbox" data-id="${esc(e.id)}" ${ui.skip.includes(e.id)?'':'checked'}><span>${esc(e.name)}<small>${esc(e.detail)}</small></span><b>${Math.round(e.kcal)}</b></label>`).join('')}</div>
+  <button class="go" data-a="docopy" ${on.length?'':'disabled'}>${on.length?`Copy ${on.length} ${on.length===1?'item':'items'} (${Math.round(sum(on).kcal)} kcal)`:'Nothing selected'}</button></div>`;
  }else if(ui.v==='food'){
   const f=ui.d;
   h=head(ui.fid?'Edit ingredient':'New ingredient')+`<div class="card">${field('name','Name',f.name,false)}
@@ -236,7 +245,8 @@ const A={
  homemeal:v=>{const m=S.meals.find(x=>x.id===v);ui={v:'build',mid:v,name:m.name,items:mealItems(m).map(i=>({...i})),manage:true};sheet()},
  newfood:()=>{ui={v:'food',d:{basis:'100g'},manage:true};sheet()},
  newmeal:()=>{ui={v:'build',items:[],name:'',manage:true};sheet()},
- prev:v=>change('Copied '+v.toLowerCase(),()=>S.log.push(...S.log.filter(e=>e.date===shift(day,-1)&&e.slot===v).map(e=>copyOf(e)))),
+ copyprev:v=>{const from=prevEntries(v).length?v:SLOTS.find(x=>prevEntries(x).length);ui={v:'copy',slot:v,from,skip:[]};sheet()},
+ docopy:()=>{const es=prevEntries(ui.from).filter(e=>!ui.skip.includes(e.id)),slot=ui.slot;if(!es.length)return;change('Copied '+es.length+(es.length===1?' item':' items')+' to '+slot.toLowerCase(),()=>S.log.push(...es.map(e=>copyOf(e,slot))));close()},
  pick:v=>pick(v,val('slot')),
  mode:v=>{ui.slot=val('slot');ui.mode=v;ui.amt=defAmt(food(ui.fid),v);sheet()},
  log:()=>{const f=food(ui.fid),amt=num(ui.amt),slot=val('slot'),id=ui.eid,mode=ui.mode;if(!amt)return toast('Enter an amount');
@@ -345,6 +355,8 @@ document.addEventListener('input',e=>{const t=e.target;if(!ui)return;
 document.addEventListener('change',async e=>{const t=e.target;
  if(t.id==='goal'||t.id==='pgoal'){S[t.id]=Math.round(num(t.value));save();render()}
  if(t.id==='slot')ui.slot=t.value;
+ if(t.id==='from'){ui.from=t.value;ui.skip=[];sheet()}
+ if(ui?.v==='copy'&&t.dataset.id){const i=ui.skip.indexOf(t.dataset.id);if(i<0)ui.skip.push(t.dataset.id);else ui.skip.splice(i,1);sheet()}
  if(t.id==='basis')gw();
  if(t.id==='qbasis')qb();
  if(t.id==='ing'&&t.value){const f=food(t.value),mode=modes(f)[0];ui.items.push({fid:f.id,mode,amt:defAmt(f,mode)});sheet()}

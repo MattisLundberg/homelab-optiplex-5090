@@ -147,11 +147,18 @@ def run(url, manage_users):
         assert c.evaluate("S.log.length + S.meals.length") == 0
         c.click("nav [data-v=Settings]"); c.click("[data-a=logout]"); c.wait_for_selector("#loginform")
         assert c.evaluate("Object.keys(localStorage)") == [] and c.is_hidden("#app")
-        # the copy button names the foods and the unit
+        # "Copy previous" opens a menu of yesterday's entries; items can be left out and sent to another meal
         a.click("nav [data-v=Today]")
-        a.evaluate("day = iso(new Date()); S.log.push({id: 'copytest', date: shift(day, -1), slot: 'Dinner', name: 'Example stew', detail: '', kcal: 550, p: 0, c: 0, f: 0}); render()")
-        assert a.inner_text("[data-a=prev][data-v=Dinner]") == "Copy dinner from yesterday: Example stew (550 kcal)"
-        a.evaluate("S.log = S.log.filter(e => e.id !== 'copytest'); save(); render()")
+        a.evaluate("day = iso(new Date()); window.keepLog = JSON.stringify(S.log); S.log = []; S.log.push({id: 'c1', date: shift(day, -1), slot: 'Dinner', name: 'Example stew', detail: '', kcal: 550, p: 0, c: 0, f: 0}, {id: 'c2', date: shift(day, -1), slot: 'Dinner', name: 'Example rice', detail: '', kcal: 200, p: 0, c: 0, f: 0}); render()")
+        assert a.inner_text("[data-a=copyprev][data-v=Dinner]") == "Copy previous"
+        a.click("[data-a=copyprev][data-v=Dinner]")
+        assert "Copy 2 items (750 kcal)" in a.inner_text("#sh [data-a=docopy]")
+        a.uncheck("#sh input[data-id=c2]")
+        assert "Copy 1 item (550 kcal)" in a.inner_text("#sh [data-a=docopy]")
+        a.select_option("#slot", "Lunch"); a.click("#sh [data-a=docopy]")
+        assert a.evaluate("S.log.filter(e => e.date === day).map(e => e.name + '@' + e.slot)") == ["Example stew@Lunch"]
+        assert a.is_hidden("#sheet")
+        a.evaluate("S.log = JSON.parse(window.keepLog); save(); render()")
         # drinks per 100 ml, with a can size
         a.click("nav [data-v=Ingredients]"); a.click("[data-a=newfood]")
         a.fill("#name", "Example cola"); a.select_option("#basis", "100ml"); a.fill("#kcal", "42"); a.fill("#unit", "can"); a.fill("#grams", "330")

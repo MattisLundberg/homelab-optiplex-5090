@@ -1,10 +1,9 @@
 # Homelab repository
 
-Documentation and apps for a Dell OptiPlex 5090 running Ubuntu Server.
+See `README.md` for the layout. Read `apps/mattismat/CLAUDE.md` before changing the app.
 
-- `infrastructure/` hardware, OS, network and remote access
-- `apps/mattismat/` food tracker; read `apps/mattismat/CLAUDE.md` before changing it
-- `notes/` troubleshooting write-ups
-- `CHANGELOG.md` add an entry for each significant change
+- Add an entry to `CHANGELOG.md` for each significant change.
+- Keep doc names lower-case with hyphens, headings in sentence case, and shell commands in fenced code blocks.
+- Do not repeat facts across files: describe each thing once and link to it.
 
 This repository is public: no secrets, personal data or tailnet names.

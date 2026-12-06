@@ -164,6 +164,10 @@ def run(url, manage_users):
         assert "Millilitres drunk" in a.inner_text("#sh") and a.input_value("#amt") == "100"
         a.fill("#amt", "250"); a.click("[data-a=log]")
         assert a.evaluate("S.log.at(-1).detail") == "250 ml" and a.evaluate("S.log.at(-1).kcal") == 105
+        # left + eaten must add up to the goal on screen, even when the total ends in .5
+        a.evaluate("day = iso(new Date()); S.log = S.log.filter(e => e.date !== day); S.goal = 2000; S.log.push({id: 'r1', date: day, slot: 'Lunch', name: 'x', detail: '', kcal: 349.5, p: 0, c: 0, f: 0}, {id: 'r2', date: day, slot: 'Lunch', name: 'y', detail: '', kcal: 420, p: 0, c: 0, f: 0}); render()")
+        assert "770 eaten of 2000" in a.inner_text("#app") and a.inner_text(".big") == "1230"
+        a.evaluate("S.log = S.log.filter(e => e.id !== 'r1' && e.id !== 'r2'); save(); render()")
         # one-off entry from per-100 values, typed as half of a 350 g pizza
         a.click("nav [data-v=Today]"); a.click("#addbtn"); a.click("#sh [data-a=quickform]")
         a.fill("#name", "Example pizza"); a.fill("#kcal", "262"); a.fill("#p", "11"); a.fill("#c", "31"); a.fill("#f", "9.5")

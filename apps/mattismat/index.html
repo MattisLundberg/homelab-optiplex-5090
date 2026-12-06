@@ -120,7 +120,7 @@ function calendar(){
 }
 const dayName=()=>{const now=iso(new Date());return day===now?'today':day===shift(now,-1)?'yesterday':new Date(day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
 function render(){
- const today=S.log.filter(e=>e.date===day),t=sum(today),left=Math.round(S.goal-t.kcal),now=iso(new Date());
+ const today=S.log.filter(e=>e.date===day),t=sum(today),left=S.goal-Math.round(t.kcal),now=iso(new Date());
  const title=day===now?'Today':day===shift(now,-1)?'Yesterday':new Date(day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
  const views={};
  views.Today=`<div class="side"><div class="row between"><button data-a="day" data-v="-1" aria-label="Previous day">‹</button><h2>${title}</h2><button data-a="day" data-v="1" aria-label="Next day">›</button></div>

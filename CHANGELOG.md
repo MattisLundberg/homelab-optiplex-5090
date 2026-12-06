@@ -4,6 +4,7 @@ This file documents significant changes, additions and modifications to the home
 
 ## 2026-12-06 – MattisMat drinks
 
+- Fixed kcal left being 1 too high when the day's total ended in .5.
 - Saved meals can be logged with a number of servings.
 - One-off entries can use per-100 g or per-100 ml values with the amount eaten.
 - The "Copy from day before" button now names the foods and shows kcal.

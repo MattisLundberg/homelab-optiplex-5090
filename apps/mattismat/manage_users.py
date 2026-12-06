@@ -7,30 +7,27 @@
   manage_users.py remove NAME
   manage_users.py list
 """
-import getpass, secrets, sys
+import getpass, sys
 import auth
 
 def ask_pin():
     pin = getpass.getpass("PIN (4 to 8 digits): ")
-    if not (pin.isascii() and pin.isdigit() and 4 <= len(pin) <= 8):
-        sys.exit("The PIN must be 4 to 8 digits.")
-    if auth.weak_pin(pin):
-        sys.exit("That PIN is too easy to guess. Pick another.")
+    if auth.pin_problem(pin):
+        sys.exit(auth.pin_problem(pin))
     if getpass.getpass("Repeat PIN: ") != pin:
         sys.exit("The PINs did not match.")
     return pin
 
 def unlock(name):
-    attempts = auth.read("attempts.json", {})
-    attempts.pop(name, None)
-    attempts.pop("*", None)
-    auth.write(auth.DATA_DIR / "attempts.json", attempts)
+    with auth.guard():
+        attempts = auth.read("attempts.json", {})
+        attempts.pop(name, None)
+        attempts.pop("*", None)
+        auth.write(auth.DATA_DIR / "attempts.json", attempts)
 
 def save_user(name, pin, owner):
-    users = auth.read("users.json", {})
-    salt = secrets.token_hex(16)  # a new salt also logs the user out everywhere
-    users[name] = {"salt": salt, "hash": auth.hash_pin(pin, salt), "owner": owner}
-    auth.write(auth.DATA_DIR / "users.json", users)
+    with auth.guard():
+        auth.set_pin(auth.read("users.json", {}), name, pin, owner)
     auth.DATA_DIR.chmod(0o700)
     unlock(name)
 
@@ -79,8 +76,10 @@ def main(args):
         elif command == "unlock":
             unlock(name)
         else:
-            del users[name]
-            auth.write(auth.DATA_DIR / "users.json", users)
+            with auth.guard():
+                users = auth.read("users.json", {})
+                del users[name]
+                auth.write(auth.DATA_DIR / "users.json", users)
             print(f"Removed. Their food data is kept in {auth.DATA_DIR / 'users' / name}.")
             return
     else:

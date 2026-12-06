@@ -37,6 +37,7 @@ sudo tailscale serve --bg 8080
 - Random session tokens, stored hashed, in `HttpOnly; Secure; SameSite=Strict` cookies.
 - Separate data per user, chosen by the session.
 - No sign-up page and no list of names.
+- Users can change their own PIN, which ends their other sessions.
 - Security headers, request size limits and stalled-connection timeouts.
 
 ## Limits
@@ -58,4 +59,4 @@ Turn Funnel off if you see many failed logins you cannot explain. Keep a copy of
 
 ## Ideas for later
 
-Changing your own PIN in the app, a maintained web framework and server, per-address rate limits (first check what client address Funnel passes on).
+A maintained web framework and server, per-address rate limits (first check what client address Funnel passes on).

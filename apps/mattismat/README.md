@@ -52,6 +52,8 @@ python3 manage_users.py list
 ```
 
 - PINs are 4 to 8 digits. Obvious ones are rejected. Use 6 for anything public.
+- Users change their own PIN under **Settings, Change PIN**, using the current one. This logs their other devices out. Wrong current PINs count toward the lockout.
+- Give new users a temporary PIN and ask them to change it. A forgotten PIN is reset with `set-pin`.
 - Wrong PINs lock the account for 15 minutes after 5 tries, 1 hour after 10, 24 hours after 15, and until `unlock` after 20. A successful login resets the count.
 - After 30 wrong tries across all names within 15 minutes, all new logins pause. `unlock <name>` clears this too.
 - A login lasts 90 days on that device. Locks do not affect devices already logged in.

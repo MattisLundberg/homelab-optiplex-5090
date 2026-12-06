@@ -98,6 +98,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/logout":
             auth.logout(self.token())
             return self.reply(200, cookie="")
+        if self.path == "/api/pin":
+            return self.change_pin(new)
         if self.path != "/api/login":
             return self.reply(404)
         name, pin = str(new.get("name", "")).strip().lower(), str(new.get("pin", ""))
@@ -109,6 +111,22 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(status)
         owner = auth.read("users.json", {})[name]["owner"]
         self.reply(200, {"user": name, "owner": owner}, cookie=token)
+
+    def change_pin(self, new):
+        session = auth.session_user(self.token())
+        if not session:
+            return self.reply(401)
+        current, pin = str(new.get("current", "")), str(new.get("pin", ""))
+        problem = auth.pin_problem(pin)
+        if problem:
+            return self.reply(400, {"error": problem})
+        if not (current.isascii() and current.isdigit() and 4 <= len(current) <= 8):
+            return self.reply(403)
+        status, token = auth.change_pin(session[0], current, pin)
+        if status != 200:
+            print(f"Failed PIN change ({status}) for '{session[0]}'", flush=True)
+            return self.reply(403 if status == 401 else status)
+        self.reply(200, cookie=token)
 
     def do_PUT(self):
         if self.path != "/api/data":

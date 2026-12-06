@@ -41,10 +41,13 @@ Log entries store their own nutrition values, so editing an ingredient does not 
 | `GET /` | the app |
 | `POST /api/login` `{name, pin}` | sets the session cookie; `{user, owner}`, or 401, or 429 when locked |
 | `POST /api/logout` `{}` | ends the session |
+| `POST /api/pin` `{current, pin}` | changes the PIN and issues a new cookie; 400 unacceptable PIN, 401 no session, 403 wrong current PIN, 429 locked |
 | `GET /api/data` | `{rev, data, user}`, or 401; `data` is null for a new user |
 | `PUT /api/data` `{user, rev, data}` | `{rev}`; 401, 403 if `user` is not the session user, 409 if stale |
 
 POST and PUT require `Content-Type: application/json`.
+
+Account files are changed only inside `auth.guard()` (thread lock plus a file lock), because both the server and `manage_users.py` write them. This needs Linux or macOS.
 
 ## Sync
 

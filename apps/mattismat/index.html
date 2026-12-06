@@ -177,6 +177,10 @@ function sheet(){
   <label>Or pick a saved ingredient<select id="ing"><option value="">Choose one</option>${S.foods.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select></label>
   <div id="prev"></div>${ui.manage?`<button class="go" data-a="savemeal">Save meal</button>${ui.mid?'<button data-a="delmeal">Delete meal</button>':''}`:`<button class="go" data-a="logmeal">Add to ${dayName()}</button><button data-a="savemeal">${ui.mid?'Save changes to meal':'Save to saved meals'}</button>`}</div>`;
  }
+ if(ui.v==='pin'){
+  const pin=(id,l,a)=>`<label>${l}<input id="${id}" type="password" inputmode="numeric" maxlength="8" autocomplete="${a}" required></label>`;
+  h=head('Change PIN')+`<form class="card" id="pinform">${pin('pcur','Current PIN','current-password')}${pin('pnew','New PIN, 4 to 8 digits','new-password')}${pin('prep','Repeat new PIN','new-password')}<div id="pinmsg" class="over" role="alert"></div><button class="go">Save new PIN</button></form>`;
+ }
  $('#sh').innerHTML=h;preview();gw();
 }
 const row=(a,id,name,sub,k)=>`<button class="item" data-a="${a}" data-v="${esc(id)}"><span>${esc(name)}<small>${esc(sub)}</small></span><b>${Math.round(k)} kcal</b></button>`;
@@ -417,6 +421,26 @@ document.addEventListener('submit',async e=>{
   switchTo(who.user);
  }catch(x){showLogin('Cannot reach the server.')}
 });
+A.pin=()=>{ui={v:'pin'};sheet()};
+let changing=false;
+document.addEventListener('submit',async e=>{
+ if(e.target.id!=='pinform')return;e.preventDefault();
+ if(changing)return;
+ const say=t=>{const m=$('#pinmsg');if(m)m.textContent=t},current=$('#pcur').value,pin=$('#pnew').value;
+ if(!/^\d{4,8}$/.test(pin))return say('The new PIN must be 4 to 8 digits.');
+ if(pin!==$('#prep').value)return say('The new PINs do not match.');
+ changing=true;say('');
+ try{
+  const res=await post('api/pin',{current,pin});
+  if(res.status===401)return showLogin('Please log in again.');
+  if(res.status===403)return say('The current PIN is wrong.');
+  if(res.status===429)return say('Too many wrong attempts. Wait a while, or ask the owner to unlock the account.');
+  if(res.status===400)return say((await res.json()).error||'That PIN cannot be used.');
+  if(!res.ok)throw 0;
+  close();toast('PIN changed. Other devices need to log in again.');
+ }catch(x){say('Could not reach the server. If your old PIN stops working, use the new one.')}
+ finally{changing=false}
+});
 let sure=false;
 A.logout=async()=>{
  await sync();
@@ -429,7 +453,7 @@ A.logout=async()=>{
 };
 const drawAccount=render;
 render=()=>{drawAccount();
- if(tab==='Settings')$('#app').insertAdjacentHTML('beforeend',`<div class="card"><h3>Account</h3><div>Logged in as <b>${esc(USER)}</b></div><div class="row"><button data-a="logout">Log out</button></div></div>`)};
+ if(tab==='Settings')$('#app').insertAdjacentHTML('beforeend',`<div class="card"><h3>Account</h3><div>Logged in as <b>${esc(USER)}</b></div><div class="row"><button data-a="pin">Change PIN</button><button data-a="logout">Log out</button></div></div>`)};
 if(USER){render();sync()}
 else{showLogin();fetch('api/data',{cache:'no-store'}).then(async r=>{if(r.ok)switchTo((await r.json()).user)}).catch(()=>{})}
 </script>

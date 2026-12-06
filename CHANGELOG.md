@@ -4,6 +4,7 @@ This file documents significant changes, additions and modifications to the home
 
 ## 2026-12-05 – MattisMat accounts
 
+- Users can change their own PIN in Settings.
 - Added user accounts with name and PIN, lockouts and separate data per user.
 - Added `manage_users.py` for managing accounts on the server.
 - Documented public access through Tailscale Funnel.

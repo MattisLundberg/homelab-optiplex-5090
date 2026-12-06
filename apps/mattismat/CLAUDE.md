@@ -24,4 +24,4 @@ Read `README.md` and `docs/architecture.md` first. This folder is the only sourc
 
 ## Possible next steps
 
-Changing PIN in the app; Docker switch-over; splitting and formatting `index.html` (it is compact and dense); saving past entries as ingredients or meals; weight tracking; service worker for offline loading.
+Docker switch-over; splitting and formatting `index.html` (it is compact and dense); saving past entries as ingredients or meals; weight tracking; service worker for offline loading.

@@ -28,7 +28,7 @@ def main():
         server = subprocess.Popen([sys.executable, f"{tmp}/server.py"],
                                   env={**os.environ, "HOST": "127.0.0.1", "PORT": str(port)})
         try:
-            time.sleep(1); run(url); accounts(url, auth, manage_users)
+            time.sleep(1); run(url, manage_users); accounts(url, auth, manage_users)
         finally:
             server.terminate(); server.wait()
     print("All checks passed.")
@@ -83,9 +83,25 @@ def accounts(url, auth, manage_users):
     codes = [log_in(url, f"nobody{i}", "1357")[0] for i in range(31)]
     assert codes[:30] == [401] * 30 and codes[30] == 429
     manage_users.unlock("friend")
+    # users changing their own PIN
+    here, there = log_in(url, "friend", "7351")[1], log_in(url, "friend", "7351")[1]
+    def change(cookie, current, pin):
+        return call(url, "api/pin", {"current": current, "pin": pin}, "POST", cookie)
+    assert change("", "7351", "6042")[0] == 401
+    assert change(here, "7351", "1234")[0] == 400 and change(here, "7351", "12")[0] == 400
+    assert change(here, "0001", "6042")[0] == 403
+    status, _, header = change(here, "7351", "6042")
+    assert status == 200
+    assert call(url, "api/data", cookie=header.split(";")[0])[0] == 200  # this device stays in
+    assert call(url, "api/data", cookie=there)[0] == 401 and call(url, "api/data", cookie=here)[0] == 401
+    assert log_in(url, "friend", "7351")[0] == 401 and log_in(url, "friend", "6042")[0] == 200
+    manage_users.unlock("friend")
+    here = log_in(url, "friend", "6042")[1]  # guessing the current PIN is locked out too
+    assert [change(here, "0001", "8263")[0] for _ in range(6)] == [403] * 5 + [429]
+    manage_users.unlock("friend")
     assert auth.weak_pin("1234") and auth.weak_pin("0000") and not auth.weak_pin("4826")
 
-def run(url):
+def run(url, manage_users):
     with sync_playwright() as p:
         browser = p.chromium.launch(); errors = []
         def device(width=360, name="owner", pin="4826"):
@@ -131,6 +147,17 @@ def run(url):
         assert c.evaluate("S.log.length + S.meals.length") == 0
         c.click("nav [data-v=Settings]"); c.click("[data-a=logout]"); c.wait_for_selector("#loginform")
         assert c.evaluate("Object.keys(localStorage)") == [] and c.is_hidden("#app")
+        # changing the PIN in the app
+        a.click("nav [data-v=Settings]"); a.click("[data-a=pin]")
+        a.fill("#pcur", "4826"); a.fill("#pnew", "5937"); a.fill("#prep", "5938"); a.click("#pinform button")
+        assert "do not match" in a.inner_text("#pinmsg")
+        a.fill("#prep", "5937"); a.click("#pinform button"); a.wait_for_selector("#sheet", state="hidden")
+        a.evaluate("sync()"); a.wait_for_timeout(600)
+        assert a.is_hidden("#login")
+        b.evaluate("sync()"); b.wait_for_selector("#loginform")
+        b.fill("#lpin", "5937"); b.click("#loginform button"); b.wait_for_selector("#addbtn")
+        manage_users.save_user("owner", "4826", True)
+        a.reload(); a.fill("#lpin", "4826"); a.click("#loginform button"); a.wait_for_selector("#addbtn")
         # download still works under the security headers
         a.click("nav [data-v=Settings]")
         with a.expect_download() as download:

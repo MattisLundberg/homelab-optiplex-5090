@@ -27,8 +27,8 @@ Second `<script>`: sync and accounts. It wraps `save` and `render`. The account 
 
 ```text
 { goal, pgoal,
-  foods: [{id, name, basis: "100g"|"unit", unit, grams, kcal, p, c, f}],   // "Ingredients" in the UI
-  meals: [{id, name, items: [ {fid, amt, mode: "g"|"unit"} | {name, kcal, p, c, f} ]}],
+  foods: [{id, name, basis: "100g"|"100ml"|"unit", unit, grams, kcal, p, c, f}],   // "Ingredients" in the UI; grams = g or ml in one unit
+  meals: [{id, name, items: [ {fid, amt, mode: "g"|"ml"|"unit"} | {name, kcal, p, c, f} ]}],
   log:   [{id, date: "YYYY-MM-DD", slot, name, detail, kcal, p, c, f, fid?, mid?, amt?, mode?, t?}] }
 ```
 

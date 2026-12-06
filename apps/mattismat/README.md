@@ -7,7 +7,7 @@ A small self-hosted calorie and macro tracker, built mainly for the phone. *Mat*
 - Daily calorie goal and protein goal, with carbs and fat totals.
 - Week and month views: green border at or under goal, red over. Goals are not stored per day, so past days are judged against the current goal.
 - Log into Breakfast, Lunch, Dinner or Snacks on any day.
-- Saved **ingredients**: values per 100 g or per serving, with an optional unit such as a slice.
+- Saved **ingredients**: values per 100 g, per 100 ml (drinks) or per serving, with an optional unit such as a slice or a can.
 - Saved **meals**: built from saved ingredients, typed-in lines, or both.
 - One-off entries, copying from the day before, remove with undo.
 - Accounts with a name and PIN; each user has separate data.

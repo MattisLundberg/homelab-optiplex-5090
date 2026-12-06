@@ -147,6 +147,18 @@ def run(url, manage_users):
         assert c.evaluate("S.log.length + S.meals.length") == 0
         c.click("nav [data-v=Settings]"); c.click("[data-a=logout]"); c.wait_for_selector("#loginform")
         assert c.evaluate("Object.keys(localStorage)") == [] and c.is_hidden("#app")
+        # drinks per 100 ml, with a can size
+        a.click("nav [data-v=Ingredients]"); a.click("[data-a=newfood]")
+        a.fill("#name", "Example cola"); a.select_option("#basis", "100ml"); a.fill("#kcal", "42"); a.fill("#unit", "can"); a.fill("#grams", "330")
+        assert "Millilitres in 1 unit" in a.inner_text("#gw"); a.click("[data-a=savefood]")
+        assert a.evaluate("calc(S.foods.find(f => f.name === 'Example cola'), 250, 'ml').kcal") == 105
+        assert a.evaluate("calc(S.foods.find(f => f.name === 'Example cola'), 1, 'unit').kcal") == 138.6
+        a.click("nav [data-v=Today]"); a.click("#addbtn"); a.click("#sh [data-a=pick] >> text=Example cola")
+        assert a.input_value("#amt") == "1"  # starts on cans
+        a.click("#sh [data-a=mode][data-v=ml]")
+        assert "Millilitres drunk" in a.inner_text("#sh") and a.input_value("#amt") == "100"
+        a.fill("#amt", "250"); a.click("[data-a=log]")
+        assert a.evaluate("S.log.at(-1).detail") == "250 ml" and a.evaluate("S.log.at(-1).kcal") == 105
         # changing the PIN in the app
         a.click("nav [data-v=Settings]"); a.click("[data-a=pin]")
         a.fill("#pcur", "4826"); a.fill("#pnew", "5937"); a.fill("#prep", "5938"); a.click("#pinform button")

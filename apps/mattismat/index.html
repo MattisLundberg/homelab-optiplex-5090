@@ -79,11 +79,12 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S));stored=true}catc
 let tab='Today', day=iso(new Date()), lastToday=day, ui=null, undo=null, timer;
 const slotNow=()=>{const h=new Date().getHours();return h<11?'Breakfast':h<15?'Lunch':h<21?'Dinner':'Snacks'};
 const food=id=>S.foods.find(f=>f.id===id);
-/* amount is grams when mode is g, otherwise a count of units */
-function calc(f,amt,mode){const k=f.basis==='unit'?amt:(mode==='g'?amt:amt*f.grams)/100;const o={};M.forEach(m=>o[m]=r(f[m]*k));return o}
-const modes=f=>f.basis==='unit'?['unit']:f.grams?['unit','g']:['g'];
-const label=(f,amt,mode)=>mode==='g'?amt+' g':amt+' × '+(f.unit||'serving');
-const defAmt=(f,mode)=>mode==='g'?100:1;
+/* basis is 100g, 100ml or unit. Mode is g, ml or unit: g and ml are the amount itself, unit is a count (times f.grams for per-100 ingredients) */
+const vol=f=>f.basis==='100ml';
+function calc(f,amt,mode){const k=f.basis==='unit'?amt:(mode==='unit'?amt*f.grams:amt)/100;const o={};M.forEach(m=>o[m]=r(f[m]*k));return o}
+const modes=f=>f.basis==='unit'?['unit']:f.grams?['unit',vol(f)?'ml':'g']:[vol(f)?'ml':'g'];
+const label=(f,amt,mode)=>mode==='unit'?amt+' × '+(f.unit||'serving'):amt+' '+mode;
+const defAmt=(f,mode)=>mode==='unit'?1:100;
 const sum=a=>a.reduce((t,e)=>{M.forEach(m=>t[m]+=e[m]);return t},{kcal:0,p:0,c:0,f:0});
 const line=t=>`P ${r(t.p)} · C ${r(t.c)} · F ${r(t.f)}`;
 const mealItems=m=>m.items.filter(i=>!i.fid||food(i.fid));
@@ -152,15 +153,15 @@ function sheet(){
   <input id="q" placeholder="Search saved meals, ingredients and history" value="${esc(ui.q||'')}" aria-label="Search"><div id="results">${results()}</div>`;
  }else if(ui.v==='amount'){
   const f=food(ui.fid);
-  h=head(esc(f.name))+`<div class="card">${slotSel()}<div class="row">${modes(f).map(m=>`<button class="${m===ui.mode?'on':''}" data-a="mode" data-v="${m}">${m==='g'?'Grams':esc(f.unit||'serving')}</button>`).join('')}</div>
-  ${field('amt',ui.mode==='g'?'Grams eaten':'How many',ui.amt)}<div id="prev"></div><button class="go" data-a="log">${ui.eid?'Update entry':'Add to log'}</button>
+  h=head(esc(f.name))+`<div class="card">${slotSel()}<div class="row">${modes(f).map(m=>`<button class="${m===ui.mode?'on':''}" data-a="mode" data-v="${m}">${m==='unit'?esc(f.unit||'serving'):m==='ml'?'Millilitres':'Grams'}</button>`).join('')}</div>
+  ${field('amt',ui.mode==='ml'?'Millilitres drunk':ui.mode==='g'?'Grams eaten':'How many',ui.amt)}<div id="prev"></div><button class="go" data-a="log">${ui.eid?'Update entry':'Add to log'}</button>
   ${ui.eid?'<div class="row"><button data-a="again">Add a copy today</button><button data-a="delentry">Remove entry</button></div>':''}</div>`;
  }else if(ui.v==='food'){
   const f=ui.d;
   h=head(ui.fid?'Edit ingredient':'New ingredient')+`<div class="card">${field('name','Name',f.name,false)}
-  <label>Nutrition values are per<select id="basis"><option value="100g">100 g</option><option value="unit" ${f.basis==='unit'?'selected':''}>1 serving or piece</option></select></label>
+  <label>Nutrition values are per<select id="basis"><option value="100g">100 g (food)</option><option value="100ml" ${f.basis==='100ml'?'selected':''}>100 ml (drink)</option><option value="unit" ${f.basis==='unit'?'selected':''}>1 serving or piece</option></select></label>
   <div class="grid">${field('kcal','kcal',f.kcal)}${field('p','Protein g',f.p)}${field('c','Carbs g',f.c)}${field('f','Fat g',f.f)}
-  ${field('unit','Unit name (slice, scoop)',f.unit,false)}<div id="gw">${field('grams','Grams in 1 unit (optional)',f.grams||'')}</div></div>
+  ${field('unit','Unit name (slice, scoop)',f.unit,false)}<div id="gw">${field('grams',(f.basis==='100ml'?'Millilitres':'Grams')+' in 1 unit (optional)',f.grams||'')}</div></div>
   <button class="go" data-a="savefood">Save ingredient</button>${ui.manage&&ui.fid?'<div class="row"><button data-a="tomeal">Make it a meal</button><button data-a="delfood">Delete ingredient</button></div>':''}</div>`;
  }else if(ui.v==='quick'){
   const e=ui.d;
@@ -169,10 +170,10 @@ function sheet(){
   ${ui.eid?'<div class="row"><button data-a="again">Add a copy today</button><button data-a="delentry">Remove entry</button></div>':''}</div>`;
  }else if(ui.v==='build'){
   h=head(ui.mid?esc(ui.name||'Saved meal'):'Create a meal')+`<div class="card">${ui.manage?'':slotSel()}${field('mname','Meal name (needed to save it)',ui.name,false)}
-  ${ui.items.map((i,n)=>{const f=i.fid&&food(i.fid),rm=`<button data-a="rm" data-v="${n}">Remove</button>`;
+  ${ui.items.map((i,n)=>{const f=i.fid&&food(i.fid);if(f&&!modes(f).includes(i.mode))i.mode=modes(f)[0];const rm=`<button data-a="rm" data-v="${n}">Remove</button>`;
    const inp=(k,l,dec=true)=>`<label>${l}<input id="ci${n}${k}" class="ci" data-n="${n}" data-k="${k}" ${dec?'inputmode="decimal"':''} value="${esc(i[k]||'')}" autocomplete="off"></label>`;
    if(!f)return `<div class="row between"><b>Typed ingredient</b>${rm}</div>${inp('name','Name (optional)',false)}<div class="grid">${inp('kcal','kcal')}${inp('p','Protein g')}${inp('c','Carbs g')}${inp('f','Fat g')}</div>`;
-   return `<div class="row between"><b style="min-width:0">${esc(f.name)}</b>${rm}</div><div class="grid"><label>Amount<input class="ia" data-n="${n}" inputmode="decimal" value="${i.amt}"></label><label>Unit<select class="im" data-n="${n}">${modes(f).map(m=>`<option value="${m}" ${m===i.mode?'selected':''}>${m==='g'?'grams':esc(f.unit||'serving')}</option>`).join('')}</select></label></div>`}).join('')}
+   return `<div class="row between"><b style="min-width:0">${esc(f.name)}</b>${rm}</div><div class="grid"><label>Amount<input class="ia" data-n="${n}" inputmode="decimal" value="${i.amt}"></label><label>Unit<select class="im" data-n="${n}">${modes(f).map(m=>`<option value="${m}" ${m===i.mode?'selected':''}>${m==='unit'?esc(f.unit||'serving'):m==='ml'?'ml':'grams'}</option>`).join('')}</select></label></div>`}).join('')}
   <button data-a="custom">Type in an ingredient or the whole meal</button>
   <label>Or pick a saved ingredient<select id="ing"><option value="">Choose one</option>${S.foods.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select></label>
   <div id="prev"></div>${ui.manage?`<button class="go" data-a="savemeal">Save meal</button>${ui.mid?'<button data-a="delmeal">Delete meal</button>':''}`:`<button class="go" data-a="logmeal">Add to ${dayName()}</button><button data-a="savemeal">${ui.mid?'Save changes to meal':'Save to saved meals'}</button>`}</div>`;
@@ -184,7 +185,7 @@ function sheet(){
  $('#sh').innerHTML=h;preview();gw();
 }
 const row=(a,id,name,sub,k)=>`<button class="item" data-a="${a}" data-v="${esc(id)}"><span>${esc(name)}<small>${esc(sub)}</small></span><b>${Math.round(k)} kcal</b></button>`;
-const per=f=>f.basis==='unit'?'per '+(f.unit||'serving'):'per 100 g'+(f.grams?' · 1 '+(f.unit||'unit')+' = '+f.grams+' g':'');
+const per=f=>f.basis==='unit'?'per '+(f.unit||'serving'):'per 100 '+(vol(f)?'ml':'g')+(f.grams?' · 1 '+(f.unit||'unit')+' = '+f.grams+(vol(f)?' ml':' g'):'');
 const saved=(t,a,act,btn,empty)=>`<div class="card"><h3>${t}</h3>${a.length?`<div class="mut">Tap one to edit or delete it.</div><div>${a.join('')}</div>`:`<div class="mut">${empty}</div>`}<div class="row"><button data-a="${act}">${btn}</button></div></div>`;
 function results(){
  const q=(ui.q||'').toLowerCase(),ok=x=>x.name.toLowerCase().includes(q);
@@ -199,7 +200,7 @@ function preview(){
  const t=ui.v==='amount'?calc(food(ui.fid),num(ui.amt),ui.mode):sum(ui.items.map(itemCalc));
  p.innerHTML=`<span class="big">${Math.round(t.kcal)}</span> kcal<div class="mut">${line(t)}</div>`;
 }
-function gw(){const b=$('#basis');if(b)$('#gw').hidden=b.value==='unit'}
+function gw(){const b=$('#basis');if(!b)return;$('#gw').hidden=b.value==='unit';const l=$('#gw label').firstChild;l.textContent=(b.value==='100ml'?'Millilitres':'Grams')+' in 1 unit (optional)'}
 const val=id=>$('#'+id).value.trim();
 const typed=()=>({name:val('name'),kcal:num(val('kcal')),p:num(val('p')),c:num(val('c')),f:num(val('f'))});
 const close=()=>{ui=null;sheet()};

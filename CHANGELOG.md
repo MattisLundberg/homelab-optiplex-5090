@@ -2,6 +2,10 @@
 
 This file documents significant changes, additions and modifications to the homelab infrastructure.
 
+## 2026-12-06 – MattisMat drinks
+
+- Ingredients can now be per 100 ml, for drinks, and logged in millilitres.
+
 ## 2026-12-05 – MattisMat accounts
 
 - Users can change their own PIN in Settings.

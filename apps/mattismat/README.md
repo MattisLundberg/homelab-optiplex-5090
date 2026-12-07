@@ -4,8 +4,10 @@ A small self-hosted calorie and macro tracker, built mainly for the phone. *Mat*
 
 ## Features
 
-- Daily calorie goal and protein goal, with carbs and fat totals.
-- Week and month views: green border at or under goal, red over. Goals are not stored per day, so past days are judged against the current goal.
+- Daily calorie goal and protein goal, with carbs and fat totals. The goal is shown on the summary ("Goal 2000 kcal") and in a hover tip on each calendar day.
+- **Goals are periods.** Changing the goal in Settings starts a new period today; earlier days keep the goal they had, so their green and red borders do not change. **Settings, Goals, History** lists the periods and lets you correct a date or value.
+- Week and month views: green border at or under that day's goal, red over.
+- **Weight tab**: log your weight (kg) on any date, see the current weight, the change over 7 and 30 days and since the first weigh-in, and a trend graph (1 month, 3 months, 1 year, all) with a hover or touch tip. One weigh-in per date; tap one in the history to change it.
 - Log into Breakfast, Lunch, Dinner or Snacks on any day.
 - **Favourites**: star a meal or ingredient to list it first when adding food.
 - Tap a logged entry to change its amount or, for a saved meal, its number of servings. Any entry can be saved as an ingredient or a meal.
@@ -24,7 +26,8 @@ A small self-hosted calorie and macro tracker, built mainly for the phone. *Mat*
 | Today | View a day and log food. This is the only tab that adds entries. Each meal has **Add** and, when the day before has entries, **Copy previous**, which lets you tick what to copy and pick the meal to copy it to. |
 | Meals | Create, edit and delete saved meals. |
 | Ingredients | Create, edit and delete saved ingredients, or turn one into a meal. |
-| Settings | Goals, export, backup and import. |
+| Weight | Log your weight, see the trend graph and the history. |
+| Settings | Goals and goal history, export, backup, import, account. |
 
 When the meal section is not chosen by you, it follows the device clock: Breakfast before 11:00, Lunch before 15:00, Dinner before 21:00, then Snacks.
 
@@ -34,8 +37,8 @@ Export: **Settings, Export for Simple Calories**. Import: **Settings, Import a C
 
 - Columns: `type,id,date,title,calories,protein,carbohydrates,fat,weight,settingKey,settingValue`
 - Dates are UTC; macros use decimal commas.
-- Importing adds new entries, skips known ones and sets the daily goal from the file.
-- Weight records are not imported or exported. Saved meals and ingredients are not exported.
+- Importing adds new entries and weigh-ins, skips known ones and, if the file's daily goal differs, starts a new goal period today.
+- Weigh-ins are imported and exported as `weight` rows (kg, decimal point, one per date). Exporting weights into Simple Calories is untested. Saved meals and ingredients are not exported.
 - Settings other than the daily goal are exported as fixed values.
 - Deletions and edits do not carry over between the apps.
 - Importing a MattisMat export **into Simple Calories has not been tested**. Back up Simple Calories first.

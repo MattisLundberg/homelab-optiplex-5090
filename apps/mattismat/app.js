@@ -1,5 +1,5 @@
 /* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
-const VERSION='1.2.0',UPDATED='2026-12-07';
+const VERSION='2.0.0',UPDATED='2026-12-07';
 /* each account has its own storage on this device */
 const USER=(()=>{try{return localStorage.getItem('mattismat.user')}catch(e){return null}})();
 const KEY='mattismat.v1.'+(USER||'nobody'), SLOTS=['Breakfast','Lunch','Dinner','Snacks'], M=['kcal','p','c','f'];
@@ -13,13 +13,57 @@ const r=n=>Math.round(n*10)/10;
 /* amounts may be typed as a sum: 350/2 or 2*150 */
 const parseAmt=v=>{const m=String(v).match(/^\s*(\d+(?:[.,]\d+)?)\s*([\/*x×])\s*(\d+(?:[.,]\d+)?)\s*$/i);if(!m)return num(v);const a=num(m[1]),b=num(m[2+1]);return m[2]==='/'?(b?a/b:0):a*b};
 const scale=(t,k)=>{const o={};M.forEach(m=>o[m]=r(t[m]*k));return o};
-const seed=()=>({goal:2000,pgoal:0,foods:[],meals:[],log:[]});
+/* Goals are periods: each starts on its date and holds until the next one, so a day keeps the goal it had. Weights: one per date. */
+const BEGIN='1970-01-01';
+const norm=d=>{if(!Array.isArray(d.goals)||!d.goals.length)d.goals=[{id:BEGIN,from:BEGIN,kcal:Math.round(num(d.goal))||2000,p:Math.round(num(d.pgoal))||0}];
+ if(!Array.isArray(d.weights))d.weights=[];delete d.goal;delete d.pgoal;return d};
+const seed=()=>norm({foods:[],meals:[],log:[]});
 let S=seed(), stored=true;
-try{const t=localStorage.getItem(KEY);if(t)S=JSON.parse(t)}catch(e){stored=false}
+try{const t=localStorage.getItem(KEY);if(t)S=norm(JSON.parse(t))}catch(e){stored=false}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));stored=true}catch(e){stored=false}}
 let tab='Today', day=iso(new Date()), lastToday=day, ui=null, undo=null, timer;
 const slotNow=()=>{const h=new Date().getHours();return h<11?'Breakfast':h<15?'Lunch':h<21?'Dinner':'Snacks'};
 const food=id=>S.foods.find(f=>f.id===id);
+let wr=90;
+const wsorted=()=>[...S.weights].sort((a,b)=>a.date<b.date?-1:1);
+const dnum=s=>Math.round(new Date(s+'T12:00').getTime()/864e5);
+const dfmt=(s,y)=>new Date(s+'T12:00').toLocaleDateString('en-GB',y?{day:'numeric',month:'short',year:'numeric'}:{day:'numeric',month:'short'});
+const kg=n=>(Math.round(n*10)/10).toFixed(1);
+const signed=n=>{const v=Math.round(n*10)/10;return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)};
+const wchange=(ws,days)=>{const l=ws[ws.length-1];if(!l)return null;const lim=shift(l.date,-days);let p=null;ws.forEach(w=>{if(w.date<=lim)p=w});return p?l.kg-p.kg:null};
+/* One line, 2px; markers with a 2px surface ring; hover/touch shows the nearest weigh-in. Sized to its box, redrawn on resize. */
+function drawChart(){
+ const box=$('#wchart');if(!box)return;
+ const all=wsorted(),from=wr?shift(iso(new Date()),-wr):'0000',ws=all.filter(w=>w.date>=from);
+ if(!ws.length){box.innerHTML='<div class="mut empty">'+(all.length?'No weigh-ins in this period.':'Your weight trend shows up here after your first weigh-in.')+'</div>';return}
+ const W=box.clientWidth,H=box.clientHeight,ml=38,mr=16,mt=26,mb=24;if(W<120||H<90)return;
+ let x0=dnum(ws[0].date),x1=dnum(ws[ws.length-1].date);if(x1===x0){x0--;x1++}
+ let lo=Math.min(...ws.map(w=>w.kg)),hi=Math.max(...ws.map(w=>w.kg));if(hi-lo<1){lo-=.5;hi+=.5}
+ const step=[.5,1,2,5,10,20].find(s=>(hi-lo)/s<=4)||50;lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
+ const X=d=>ml+(dnum(d)-x0)/(x1-x0)*(W-ml-mr),Y=k=>mt+(hi-k)/(hi-lo)*(H-mt-mb);
+ const pts=ws.map(w=>({date:w.date,kg:w.kg,x:X(w.date),y:Y(w.kg)})),ticks=[];for(let v=lo;v<=hi+1e-9;v+=step)ticks.push(v);
+ const mid=new Date((x0+(x1-x0)/2)*864e5+432e5),midS=iso(mid),last=pts[pts.length-1];
+ const xl=[[ml,'start',ws[0].date],...(W>=380&&x1-x0>=4?[[X(midS),'middle',midS]]:[]),[W-mr,'end',ws[ws.length-1].date]];
+ box.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight from ${kg(ws[0].kg)} kg on ${dfmt(ws[0].date)} to ${kg(last.kg)} kg on ${dfmt(last.date)}, ${ws.length} weigh-ins">
+ ${ticks.map(v=>`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${ml-8}" y="${Y(v)+4}" text-anchor="end" fill="var(--mut)" font-size="11">${r(v)}</text>`).join('')}
+ ${xl.map(([x,a,d])=>`<text x="${x}" y="${H-6}" text-anchor="${a}" fill="var(--mut)" font-size="11">${dfmt(d)}</text>`).join('')}
+ <path d="${pts.map((p,i)=>(i?'L':'M')+r(p.x)+' '+r(p.y)).join('')}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+ ${pts.length<=45?pts.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>`).join(''):''}
+ <text x="${Math.min(last.x,W-mr-8)}" y="${last.y-11}" text-anchor="${last.x>W-mr-24?'end':'middle'}" fill="var(--fg)" stroke="var(--card)" stroke-width="4" paint-order="stroke" font-size="12" font-weight="600">${kg(last.kg)}</text>
+ <g id="wh" hidden><line y1="${mt-6}" y2="${H-mb}" stroke="var(--mut)" stroke-dasharray="3 3"/><circle r="6" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/></g>
+ <rect x="${ml}" y="0" width="${W-ml}" height="${H}" fill="transparent"/></svg><div id="wtip" class="tip" hidden></div>`;
+ const svg=box.querySelector('svg'),tip=$('#wtip'),hv=svg.querySelector('#wh'),line=hv.querySelector('line'),dot=hv.querySelector('circle');
+ const show=ev=>{const x=ev.clientX-svg.getBoundingClientRect().left;let b=0;pts.forEach((p,i)=>{if(Math.abs(p.x-x)<Math.abs(pts[b].x-x))b=i});
+  const p=pts[b],q=pts[b-1];hv.removeAttribute('hidden');line.setAttribute('x1',p.x);line.setAttribute('x2',p.x);dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y);
+  tip.textContent=dfmt(p.date,1)+': '+kg(p.kg)+' kg'+(q?' ('+signed(p.kg-q.kg)+')':'');tip.hidden=false;
+  tip.style.left=Math.min(W-70,Math.max(70,p.x))+'px';tip.style.top=(p.y>mt+30?p.y-40:p.y+14)+'px'};
+ svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);
+ svg.addEventListener('pointerleave',()=>{hv.setAttribute('hidden','');tip.hidden=true});
+}
+addEventListener('resize',()=>{if(tab==='Weight')drawChart()});
+const goalOn=d=>{let c=null,first=null;S.goals.forEach(g=>{if(!first||g.from<first.from)first=g;if(g.from<=d&&(!c||g.from>c.from))c=g});return c||first};
+function setGoal(kcal,p,from){const cur=goalOn(from);if(cur.kcal===kcal&&cur.p===p)return false;
+ S.goals=S.goals.filter(g=>g.id!==from).concat({id:from,from,kcal,p});return true}
 /* basis is 100g, 100ml or unit. Mode is g, ml or unit: g and ml are the amount itself, unit is a count (times f.grams for per-100 ingredients) */
 const vol=f=>f.basis==='100ml';
 function calc(f,amt,mode){const k=f.basis==='unit'?amt:(mode==='unit'?amt*f.grams:amt)/100;const o={};M.forEach(m=>o[m]=r(f[m]*k));return o}
@@ -41,8 +85,8 @@ const copyOf=(e,slot)=>({...e,id:uid(),date:day,slot:slot||e.slot});
 let month=null; /* first day of the month on show, or null for the week view */
 const shiftMonth=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(1);d.setMonth(d.getMonth()+n);return iso(d)};
 function cell(d,weekday){
- const es=S.log.filter(e=>e.date===d),k=Math.round(sum(es).kcal),st=!es.length?'':k>S.goal?'above':'under',dt=new Date(d+'T12:00'),now=iso(new Date());
- return `<button class="${st} ${d===day?'sel':''} ${d===now?'now':''}" data-a="goto" data-v="${d}" aria-label="${dt.toDateString()}, ${es.length?k+' kcal, '+(st==='above'?'over goal':'within goal'):'nothing logged'}" ${d===day?'aria-current="date"':''}>${weekday?dt.toLocaleDateString('en-GB',{weekday:'short'}):''}<b>${dt.getDate()}</b></button>`;
+ const es=S.log.filter(e=>e.date===d),k=Math.round(sum(es).kcal),gk=goalOn(d).kcal,st=!es.length?'':k>gk?'above':'under',dt=new Date(d+'T12:00'),now=iso(new Date());
+ return `<button class="${st} ${d===day?'sel':''} ${d===now?'now':''}" data-a="goto" data-v="${d}" title="${es.length?k+' of '+gk+' kcal':'Goal '+gk+' kcal'}" aria-label="${dt.toDateString()}, ${es.length?k+' of '+gk+' kcal, '+(st==='above'?'over goal':'within goal'):'nothing logged, goal '+gk+' kcal'}" ${d===day?'aria-current="date"':''}>${weekday?dt.toLocaleDateString('en-GB',{weekday:'short'}):''}<b>${dt.getDate()}</b></button>`;
 }
 const weekday=d=>(new Date(d+'T12:00').getDay()+6)%7;
 function calendar(){
@@ -64,16 +108,16 @@ const prevEntries=slot=>S.log.filter(e=>e.date===shift(day,-1)&&e.slot===slot);
 const prevName=()=>day===iso(new Date())?'yesterday':'the day before';
 const dayName=()=>{const now=iso(new Date());return day===now?'today':day===shift(now,-1)?'yesterday':new Date(day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
 function render(){
- const today=S.log.filter(e=>e.date===day),t=sum(today),left=S.goal-Math.round(t.kcal),now=iso(new Date()),hasPrev=S.log.some(e=>e.date===shift(day,-1));
+ const today=S.log.filter(e=>e.date===day),t=sum(today),G=goalOn(day),left=G.kcal-Math.round(t.kcal),now=iso(new Date()),hasPrev=S.log.some(e=>e.date===shift(day,-1));
  const title=day===now?'Today':day===shift(now,-1)?'Yesterday':new Date(day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
  const views={};
  views.Today=`<div class="side"><div class="row between"><button data-a="day" data-v="-1" aria-label="Previous day">‹</button><h2>${title}</h2><button data-a="day" data-v="1" aria-label="Next day">›</button></div>
  ${calendar()}
  ${stored?'':'<div class="card over">This browser is not saving data. Anything you add will be lost when you close the page.</div>'}
  <div class="card"><div><span class="big ${left<0?'over':''}">${Math.abs(left)}</span> kcal ${left<0?'over':'left'}</div>
- <div class="bar"><i class="${left<0?'over':''}" style="width:${Math.min(100,t.kcal/(S.goal||1)*100)}%"></i></div>
- <div class="mut">${Math.round(t.kcal)} eaten of ${S.goal}</div>
- <div class="macros"><div><b style="color:var(--p)">${r(t.p)} g</b><span class="mut">Protein${S.pgoal?' / '+S.pgoal:''}</span></div><div><b style="color:var(--c)">${r(t.c)} g</b><span class="mut">Carbs</span></div><div><b style="color:var(--f)">${r(t.f)} g</b><span class="mut">Fat</span></div></div></div>
+ <div class="bar"><i class="${left<0?'over':''}" style="width:${Math.min(100,t.kcal/(G.kcal||1)*100)}%"></i></div>
+ <div class="row between mut"><span>${Math.round(t.kcal)} eaten</span><span>Goal ${G.kcal} kcal</span></div>
+ <div class="macros"><div><b style="color:var(--p)">${r(t.p)} g</b><span class="mut">Protein${G.p?' / '+G.p:''}</span></div><div><b style="color:var(--c)">${r(t.c)} g</b><span class="mut">Carbs</span></div><div><b style="color:var(--f)">${r(t.f)} g</b><span class="mut">Fat</span></div></div></div>
  <button id="addbtn" class="go" data-a="open">Add meal to ${dayName()}</button>
  </div><div class="log">${SLOTS.map(s=>{const es=today.filter(e=>e.slot===s);
   return `<div class="card slot"><div class="row between"><h3>${s}</h3><span class="mut">${Math.round(sum(es).kcal)} kcal</span></div>
@@ -81,13 +125,23 @@ function render(){
   <div class="row"><button data-a="open" data-v="${s}">Add</button>${hasPrev?`<button data-a="copyprev" data-v="${s}">Copy previous</button>`:''}</div></div>`}).join('')}</div>`;
  views.Meals=`<h2>Meals</h2>${saved('Saved meals',favFirst(S.meals).map(m=>mrow('homemeal',m)),'newmeal','Create a meal','No saved meals yet. Save the things you eat often as meals.')}`;
  views.Ingredients=`<h2>Ingredients</h2>${saved('Saved ingredients',favFirst(S.foods).map(x=>frow('homefood',x)),'newfood','Create an ingredient','No saved ingredients yet.')}`;
+ {const ws=wsorted(),last=ws[ws.length-1],ch=days=>{const c=wchange(ws,days);return c===null?'–':signed(c)},desc=[...ws].reverse().slice(0,60);
+ views.Weight=`<h2>Weight</h2>
+ <div class="side"><div class="card"><h3>Weigh-in</h3>
+  <div class="grid"><label>Weight, kg<input id="wkg" inputmode="decimal" autocomplete="off" placeholder="${last?kg(last.kg):'0.0'}"></label><label>Date<input id="wdate" type="date" value="${now}" max="${now}"></label></div>
+  <button class="go" data-a="wsave">Save weight</button></div>
+  <div class="card"><h3>Now</h3>${last?`<div><span class="big">${kg(last.kg)}</span> kg</div><div class="mut">Weighed ${dfmt(last.date,1)}</div>
+  <div class="macros"><div><b>${ch(7)}</b><span class="mut">7 days</span></div><div><b>${ch(30)}</b><span class="mut">30 days</span></div><div><b>${ws.length>1?signed(last.kg-ws[0].kg):'–'}</b><span class="mut">Since ${dfmt(ws[0].date)}</span></div></div>`:'<div class="mut">No weigh-ins yet. Save your first weight above.</div>'}</div></div>
+ <div class="log"><div class="card"><div class="row between"><h3>Trend</h3><div class="chips wr">${[[30,'1 month'],[90,'3 months'],[365,'1 year'],[0,'All']].map(([n,l])=>`<button data-a="wrange" data-v="${n}" class="${wr===n?'on':''}">${l}</button>`).join('')}</div></div><div id="wchart"></div></div>
+  <div class="card slot"><h3>History</h3>${desc.length?`<div class="ents">${desc.map(w=>{const i=ws.indexOf(w),p=ws[i-1];return `<div class="ent"><button class="item" data-a="wedit" data-v="${w.date}"><span>${dfmt(w.date,1)}<small>${p?signed(w.kg-p.kg)+' kg since '+dfmt(p.date):'First weigh-in'}</small></span><b>${kg(w.kg)} kg</b></button><button class="x" data-a="wdel" data-v="${w.date}" aria-label="Remove weigh-in from ${dfmt(w.date,1)}">×</button></div>`}).join('')}</div>${ws.length>60?'<div class="mut">Showing the latest 60.</div>':''}`:'<div class="mut">Your weigh-ins are listed here. Tap one to change it.</div>'}</div></div>`}
  views.Settings=`<h2>Settings</h2>
- <div class="card"><h3>Goals</h3><div class="grid"><label>Daily kcal<input id="goal" inputmode="numeric" value="${S.goal}"></label><label>Protein g<input id="pgoal" inputmode="numeric" value="${S.pgoal||''}"></label></div></div>
+ <div class="card"><div class="row between"><h3>Goals</h3><button class="link" data-a="goals">History</button></div><div class="grid"><label>Daily kcal<input id="goal" inputmode="numeric" value="${goalOn(now).kcal}"></label><label>Protein g<input id="pgoal" inputmode="numeric" value="${goalOn(now).p||''}"></label></div><div class="mut">A new goal starts today. Earlier days keep the goal they had.</div></div>
  <div class="card"><h3>Your data</h3><div class="mut">Stored only in this browser. Export a backup now and then.</div>
  <div class="row"><button data-a="csv">Export for Simple Calories</button><button data-a="json">Back up everything</button></div>
  <label>Import a CSV or backup file<input id="file" type="file" accept=".csv,.json,text/csv,application/json"></label><textarea id="out" hidden rows="6" style="width:100%"></textarea></div>`;
  $('#app').className=tab.toLowerCase();$('#app').innerHTML=views[tab];
  $('nav').innerHTML=Object.keys(views).map(v=>`<button data-a="tab" data-v="${v}" ${v===tab?'class="on" aria-current="page"':''}>${v}</button>`).join('');
+ if(tab==='Weight')drawChart();
 }
 
 const slotSel=(l='Log under')=>`<label>${l}<select id="slot">${SLOTS.map(s=>`<option ${s===ui.slot?'selected':''}>${s}</option>`).join('')}</select></label>`;
@@ -136,6 +190,11 @@ function sheet(){
   <button data-a="custom">Type in an ingredient or the whole meal</button>
   <label>Or pick a saved ingredient<select id="ing"><option value="">Choose one</option>${S.foods.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select></label>
   ${ui.manage?'':stepper('Servings',ui.mult??'1')}<div id="prev"></div>${ui.manage?`<button class="go" data-a="savemeal">Save meal</button>${ui.mid?'<button data-a="delmeal">Delete meal</button>':''}`:`<button class="go" data-a="logmeal">Add to ${dayName()}</button><button data-a="savemeal">${ui.mid?'Save changes to meal':'Save to saved meals'}</button>`}</div>`;
+ }
+ if(ui.v==='goals'){
+  const gs=[...S.goals].sort((a,b)=>a.from<b.from?1:-1),now=iso(new Date());
+  h=head('Goal history')+`<div class="card"><div class="mut">A goal starts on its date and holds until the next one starts. Every day is judged against the goal of its own period, so a new goal never changes the colours of earlier days. Correct a date or a value here if you need to.</div>
+  ${gs.map(g=>`<div class="gh" data-id="${esc(g.id)}"><div class="grid3"><label>From${g.from===BEGIN?'<input class="gd" value="The start" disabled>':`<input class="gd" type="date" value="${esc(g.from)}" max="${now}">`}</label><label>kcal<input class="gk" inputmode="numeric" value="${g.kcal}"></label><label>Protein g<input class="gp" inputmode="numeric" value="${g.p||''}"></label></div>${gs.length>1?`<button data-a="gdel" data-v="${esc(g.id)}">Remove this period</button>`:''}</div>`).join('')}</div>`;
  }
  if(ui.v==='pin'){
   const pin=(id,l,a)=>`<label>${l}<input id="${id}" type="password" inputmode="numeric" maxlength="8" autocomplete="${a}" required></label>`;
@@ -264,18 +323,22 @@ const sig=(date,name,e)=>[date,name,Math.round(e.kcal),r(e.p),r(e.c),r(e.f)].joi
 function simpleCSV(){
  const q=v=>{v=String(v??'');return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  const dec=v=>v?r(v).toFixed(1).replace('.',','):'';
- const set=[['selected_theme','dark'],['selected_accent_style','blue'],['selected_language','system'],['daily_goal',S.goal],['nutrients_enabled',1],['week_status_enabled',1],['weight_tab_enabled',1],['statistics_tab_enabled',1],['weight_unit_option','kilograms']];
+ const set=[['selected_theme','dark'],['selected_accent_style','blue'],['selected_language','system'],['daily_goal',goalOn(iso(new Date())).kcal],['nutrients_enabled',1],['week_status_enabled',1],['weight_tab_enabled',1],['statistics_tab_enabled',1],['weight_unit_option','kilograms']];
  const rows=[['type','id','date','title','calories','protein','carbohydrates','fat','weight','settingKey','settingValue']];
  set.forEach(([k,v])=>rows.push(['setting','','','','','','','','',k,v]));
  S.log.forEach(e=>{let d=e.t?new Date(e.t):null;
   if(!d||iso(d)!==e.date||slotAt(d)!==e.slot){d=new Date(e.date+'T00:00');d.setHours(SC_HOUR[e.slot])}
   rows.push(['entry',scId(e.id),d.toISOString().replace(/\.\d+Z$/,'Z'),scTitle(e),Math.round(e.kcal),dec(e.p),dec(e.c),dec(e.f),'','',''])});
+ wsorted().forEach(w=>rows.push(['weight',scId('w'+w.date),new Date(w.date+'T00:00').toISOString().replace(/\.\d+Z$/,'Z'),'','','','','',kg(w.kg),'','']));
  return rows.map(w=>w.map(q).join(',')).join('\n')+'\n';
 }
 function importSimple(H,rows){
- const g=(w,k)=>(w[H.indexOf(k)]||'').trim(),found=[];let skipped=0,goal=0;
+ const g=(w,k)=>(w[H.indexOf(k)]||'').trim(),found=[],wfound=[];let skipped=0,goal=0;
  rows.forEach(w=>{const type=g(w,'type');
   if(type==='setting'&&g(w,'settingkey')==='daily_goal')goal=Math.round(num(g(w,'settingvalue')));
+  if(type==='weight'){const d=new Date(g(w,'date')),k=Math.round(num(g(w,'weight'))*10)/10;
+   if(isNaN(d)||k<20||k>500||wfound.some(x=>x.date===iso(d))||S.weights.some(x=>x.date===iso(d))){skipped++;return}
+   wfound.push({id:iso(d),date:iso(d),kg:k});return}
   if(type!=='entry')return;
   const d=new Date(g(w,'date'));if(isNaN(d)){skipped++;return}
   const timed=d.getHours()||d.getMinutes()||d.getSeconds();
@@ -287,10 +350,10 @@ function importSimple(H,rows){
   const match=(spare[sig(e.date,e.name,e)]||[]).find(id=>!used.has(id));
   if(match){used.add(match);skipped++;return}
   byId.add(e.id);add.push(e)});
- change(`Imported ${add.length}, skipped ${skipped}`,()=>{S.log.push(...add);if(goal)S.goal=goal});
+ change(`Imported ${add.length}${wfound.length?' entries and '+wfound.length+' weigh-ins':''}, skipped ${skipped}`,()=>{S.log.push(...add);S.weights.push(...wfound);if(goal)setGoal(goal,goalOn(iso(new Date())).p,iso(new Date()))});
 }
 function importText(t){
- if(t.trim().startsWith('{')){const d=JSON.parse(t);if(!Array.isArray(d.foods)||!Array.isArray(d.log)||!Array.isArray(d.meals))throw 0;d.goal=num(d.goal);d.pgoal=num(d.pgoal);
+ if(t.trim().startsWith('{')){const d=JSON.parse(t);if(!Array.isArray(d.foods)||!Array.isArray(d.log)||!Array.isArray(d.meals))throw 0;norm(d);d.goals=d.goals.filter(g=>g.from).map(g=>({id:g.from,from:g.from,kcal:Math.round(num(g.kcal))||2000,p:Math.round(num(g.p))}));d.weights=d.weights.filter(w=>w.date&&num(w.kg)).map(w=>({id:w.date,date:w.date,kg:num(w.kg)}));
   d.foods.concat(d.log).forEach(x=>M.forEach(m=>x[m]=num(x[m])));d.meals.forEach(m=>m.items.forEach(i=>{if(i.fid)i.amt=num(i.amt);else M.forEach(k=>i[k]=num(i[k]))}));d.log.forEach(e=>e.amt=num(e.amt));d.foods.forEach(f=>f.grams=num(f.grams));return change('Backup restored',()=>S=d)}
  const [h,...rows]=parseCSV(t),H=h.map(x=>x.trim().toLowerCase());
  if(H.includes('settingkey')&&H.includes('type'))return importSimple(H,rows);
@@ -304,6 +367,16 @@ function importText(t){
   if(S.log.some(x=>x.date===date&&x.slot===s&&x.name===name&&x.kcal===e.kcal&&x.detail===e.detail)){skipped++;return}add.push({id:uid(),...e})});
  change(`Imported ${add.length}, skipped ${skipped}`,()=>S.log.push(...add));
 }
+Object.assign(A,{
+ goals:()=>{ui={v:'goals'};sheet()},
+ gdel:v=>{if(S.goals.length>1)change('Removed that goal period',()=>{S.goals=S.goals.filter(g=>g.id!==v)});sheet()},
+ wrange:v=>{wr=+v;render()},
+ wsave:()=>{const k=Math.round(num($('#wkg').value)*10)/10,d=$('#wdate').value||iso(new Date());
+  if(!k||k<20||k>500)return toast('Enter your weight in kg, for example 82.4');
+  if(!/^\d{4}-\d\d-\d\d$/.test(d)||d>iso(new Date()))return toast('Pick today or an earlier date');
+  change((S.weights.some(w=>w.date===d)?'Updated ':'Saved ')+kg(k)+' kg for '+dfmt(d),()=>{S.weights=S.weights.filter(w=>w.date!==d).concat({id:d,date:d,kg:k})})},
+ wedit:v=>{const w=S.weights.find(x=>x.date===v);if(!w)return;$('#wdate').value=v;$('#wkg').value=kg(w.kg);$('#wkg').focus();$('#wkg').scrollIntoView({block:'center'})},
+ wdel:v=>change('Removed weigh-in',()=>{S.weights=S.weights.filter(w=>w.date!==v)})});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v)});
 document.addEventListener('input',e=>{const t=e.target;if(!ui)return;
  if(t.id==='q'){ui.q=t.value;$('#results').innerHTML=results()}
@@ -313,7 +386,13 @@ document.addEventListener('input',e=>{const t=e.target;if(!ui)return;
  if(t.classList.contains('ci')){ui.items[t.dataset.n][t.dataset.k]=t.value;preview()}
  if(t.classList.contains('ia')){ui.items[t.dataset.n].amt=t.value;preview()}});
 document.addEventListener('change',async e=>{const t=e.target;
- if(t.id==='goal'||t.id==='pgoal'){S[t.id]=Math.round(num(t.value));save();render()}
+ if(t.id==='goal'||t.id==='pgoal'){const k=Math.round(num($('#goal').value)),p=Math.round(num($('#pgoal').value));
+  if(!k)toast('Enter a daily kcal goal');else if(setGoal(k,p,iso(new Date())))save();render()}
+ if(t.id==='wdate'){const w=S.weights.find(x=>x.date===t.value);$('#wkg').value=w?kg(w.kg):''}
+ if(ui?.v==='goals'&&t.closest('.gh')){const row=t.closest('.gh'),g=S.goals.find(x=>x.id===row.dataset.id),de=row.querySelector('.gd'),
+   d=de&&!de.disabled&&/^\d{4}-\d\d-\d\d$/.test(de.value)?de.value:g.from,k=Math.round(num(row.querySelector('.gk').value)),p=Math.round(num(row.querySelector('.gp').value));
+  if(k){S.goals=S.goals.filter(x=>x.id!==g.id&&x.id!==d).concat({id:d,from:d,kcal:k,p});save();render()}
+  sheet()}
  if(t.id==='slot')ui.slot=t.value;
  if(t.id==='from'){ui.from=t.value;ui.skip=[];sheet()}
  if(ui?.v==='copy'&&t.dataset.id){const i=ui.skip.indexOf(t.dataset.id);if(i<0)ui.skip.push(t.dataset.id);else ui.skip.splice(i,1);sheet()}
@@ -328,18 +407,17 @@ render();
 /* Sync with server.py. Three-way merge per item, so offline changes from two devices are both kept. */
 const SYNC='mattismat.sync.'+(USER||'nobody');
 let base=seed(), busy=false, again=false, offline=false;
-try{const t=localStorage.getItem(SYNC);if(t)base=JSON.parse(t)}catch(e){}
+try{const t=localStorage.getItem(SYNC);if(t)base=norm(JSON.parse(t))}catch(e){}
 const J=JSON.stringify;
 const setBase=d=>{base=JSON.parse(J(d));try{localStorage.setItem(SYNC,J(base))}catch(e){}};
 function merge(b,l,s){
  const out={};
- ['goal','pgoal'].forEach(k=>out[k]=l[k]!==b[k]?l[k]:s[k]);
- ['foods','meals','log'].forEach(k=>{
+ ['foods','meals','log','goals','weights'].forEach(k=>{
   const map=a=>new Map(a.map(x=>[x.id,x])),B=map(b[k]),L=map(l[k]),R=map(s[k]);
   out[k]=[...new Set([...L.keys(),...R.keys()])].map(id=>J(L.get(id))!==J(B.get(id))?L.get(id):R.get(id)).filter(Boolean)});
  return out;
 }
-const same=(a,b)=>J(merge(a,a,a))===J(merge(b,b,b));
+const same=(a,b)=>J(merge(norm(a),a,a))===J(merge(norm(b),b,b));
 const typing=()=>ui||document.activeElement?.matches('#app input');
 /* revision of the server copy that `base` matches; null until the first full download */
 let known=null;
@@ -361,6 +439,7 @@ async function sync(){
   if(remote.unchanged)remote={rev:remote.rev,data:base,same:true};
   else known=remote.rev;
   if(remote.data&&!remote.same){
+   norm(remote.data);
    const next=merge(base,S,remote.data);setBase(remote.data);
    if(!same(next,S)){S=next;undo=null;$('#toast').hidden=true;localSave();render()}
   }

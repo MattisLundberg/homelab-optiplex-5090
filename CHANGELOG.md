@@ -2,6 +2,14 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-07 – MattisMat 2.0.0: weight tab and goal periods
+
+- New **Weight** tab: log your weight on any date, see now / 7 days / 30 days / since the first weigh-in, a trend graph (1 month, 3 months, 1 year, all; hover or touch for a value) and a history you can edit or remove. One page without scrolling on computer screens.
+- **Goals are periods.** A goal change starts today and earlier days keep their goal, so their green and red borders stay as they were. **Settings, Goals, History** edits periods. The summary shows "Goal N kcal", and calendar days show the goal in a hover tip.
+- Weigh-ins are imported from and exported to Simple Calories CSV `weight` rows.
+- Settings is no longer squeezed on short laptop screens; it looks like Meals and Ingredients and may scroll a little.
+- Data format change (`goal` and `pgoal` became `goals`, new `weights`), hence 2.0.0. Existing data is migrated on first load. The server now refuses saves that lack `goals` and `weights`, so reload every open device after deploying.
+
 ## 2026-12-07 – MattisMat 1.2.0: Add meal button moved
 
 - The **Add meal to today** button now sits under the kcal summary on the Today tab instead of in the bottom bar, so the bottom tabs stay in the same place on every tab.

@@ -48,7 +48,8 @@ def log_in(url, name, pin):
     return status, cookie.split(";")[0]
 
 def accounts(url, auth, manage_users):
-    empty = {"goal": 2000, "pgoal": 0, "foods": [], "meals": [], "log": []}
+    empty = {"goals": [{"id": "1970-01-01", "from": "1970-01-01", "kcal": 2000, "p": 0}], "weights": [], "foods": [], "meals": [], "log": []}
+    old_shape = {"goal": 2000, "pgoal": 0, "foods": [], "meals": [], "log": []}
     assert call(url, "api/data")[0] == 401
     assert call(url, "api/data", {"user": "owner", "rev": 0, "data": empty}, "PUT")[0] == 401
     assert call(url, "data/users.json")[0] == 404
@@ -62,6 +63,7 @@ def accounts(url, auth, manage_users):
     assert call(url, "api/data", {"user": "owner", "rev": mine["rev"], "data": empty}, "PUT", friend)[0] == 403
     assert call(url, "api/data", {"user": "friend", "rev": 999, "data": empty}, "PUT", friend)[0] == 409
     assert call(url, "api/data", {"user": "friend", "rev": mine["rev"], "data": {"log": 1}}, "PUT", friend)[0] == 400
+    assert call(url, "api/data", {"user": "friend", "rev": mine["rev"], "data": old_shape}, "PUT", friend)[0] == 400  # old pages cannot drop goals and weights
     # cheap polling and compression
     assert call(url, f"api/data?rev={mine['rev']}", cookie=friend)[1] == {"rev": mine["rev"], "user": "friend", "unchanged": True}
     assert "data" in call(url, "api/data?rev=999", cookie=friend)[1]
@@ -137,13 +139,13 @@ def run(url, manage_users):
             page.wait_for_selector("#addbtn"); assert page.evaluate("USER") == name; page.wait_for_timeout(900)
             return page
         a = device()
-        assert a.evaluate("S.goal") == 2100  # adopted data
+        assert a.evaluate("goalOn(iso(new Date())).kcal") == 2100  # adopted data, migrated to goal periods
 
         # Simple Calories import, repeat import and export
         a.evaluate("t => importText(t)", CSV)
         assert a.evaluate("S.log.map(e => e.date)") == ["2026-01-10", "2026-01-10"]
         a.evaluate("t => importText(t)", CSV)
-        assert a.evaluate("S.log.length") == 2 and a.evaluate("S.goal") == 2000
+        assert a.evaluate("S.log.length") == 2 and a.evaluate("goalOn(iso(new Date())).kcal") == 2000
         out = a.evaluate("simpleCSV()")
         assert all(line in out.split("\n") for line in CSV.strip().split("\n"))
 
@@ -197,8 +199,8 @@ def run(url, manage_users):
         a.fill("#amt", "250"); a.click("[data-a=log]")
         assert a.evaluate("S.log.at(-1).detail") == "250 ml" and a.evaluate("S.log.at(-1).kcal") == 105
         # left + eaten must add up to the goal on screen, even when the total ends in .5
-        a.evaluate("day = iso(new Date()); S.log = S.log.filter(e => e.date !== day); S.goal = 2000; S.log.push({id: 'r1', date: day, slot: 'Lunch', name: 'x', detail: '', kcal: 349.5, p: 0, c: 0, f: 0}, {id: 'r2', date: day, slot: 'Lunch', name: 'y', detail: '', kcal: 420, p: 0, c: 0, f: 0}); render()")
-        assert "770 eaten of 2000" in a.inner_text("#app") and a.inner_text(".big") == "1230"
+        a.evaluate("day = iso(new Date()); S.log = S.log.filter(e => e.date !== day); S.goals = [{id: BEGIN, from: BEGIN, kcal: 2000, p: 0}]; S.log.push({id: 'r1', date: day, slot: 'Lunch', name: 'x', detail: '', kcal: 349.5, p: 0, c: 0, f: 0}, {id: 'r2', date: day, slot: 'Lunch', name: 'y', detail: '', kcal: 420, p: 0, c: 0, f: 0}); render()")
+        assert "770 eaten" in a.inner_text("#app") and "Goal 2000 kcal" in a.inner_text("#app") and a.inner_text(".big") == "1230"
         a.evaluate("S.log = S.log.filter(e => e.id !== 'r1' && e.id !== 'r2'); save(); render()")
         # one-off entry from per-100 values, typed as half of a 350 g pizza
         a.click("nav [data-v=Today]"); a.click("#addbtn"); a.click("#sh [data-a=quickform]")
@@ -253,10 +255,7 @@ def run(url, manage_users):
         a.reload(); a.fill("#lpin", "4826"); a.click("#loginform button"); a.wait_for_selector("#addbtn")
         # download still works under the security headers
         a.click("nav [data-v=Settings]")
-        assert "version 1." in a.inner_text("#about")
-        for w, h in ((1280, 600), (1536, 730), (1920, 950)):      # no scroll bar on laptop screens
-            a.set_viewport_size({"width": w, "height": h})
-            assert a.evaluate("document.documentElement.scrollHeight <= innerHeight"), (w, h)
+        assert "version " + a.evaluate("VERSION") in a.inner_text("#about")
         a.click("nav [data-v=Today]")
         for w, h in ((1280, 600), (1536, 730), (1920, 855)):      # Today is one page on computer screens
             a.set_viewport_size({"width": w, "height": h})
@@ -266,6 +265,43 @@ def run(url, manage_users):
         with a.expect_download() as download:
             a.click("[data-a=json]")
         assert download.value.suggested_filename == "mattismat-backup.json"
+        # goals are periods: a new goal never changes the colour of earlier days
+        a.evaluate("""S.goals = [{id: BEGIN, from: BEGIN, kcal: 2000, p: 0}]; S.log = S.log.filter(e => e.date !== '2026-02-01' && e.date !== iso(new Date()));
+            S.log.push({id:'gp1',date:'2026-02-01',slot:'Lunch',name:'x',detail:'',kcal:1900,p:0,c:0,f:0},{id:'gp2',date:iso(new Date()),slot:'Lunch',name:'y',detail:'',kcal:1900,p:0,c:0,f:0}); save(); render()""")
+        a.click("nav [data-v=Settings]"); a.fill("#goal", "1800"); a.dispatch_event("#goal", "change")
+        assert a.evaluate("S.goals.length") == 2 and a.evaluate("goalOn('2026-02-01').kcal") == 2000 and a.evaluate("goalOn(iso(new Date())).kcal") == 1800
+        assert "under" in a.evaluate("cell('2026-02-01', false)") and "above" in a.evaluate("cell(iso(new Date()), false)")
+        a.fill("#goal", "1800"); a.dispatch_event("#goal", "change"); assert a.evaluate("S.goals.length") == 2   # same value: no new period
+        a.fill("#goal", "1700"); a.dispatch_event("#goal", "change"); assert a.evaluate("S.goals.length") == 2   # same day: replaced
+        a.click("[data-a=goals]"); a.locator(".gh").first.locator(".gd").fill("2026-01-15"); a.locator(".gh").first.locator(".gd").dispatch_event("change")
+        assert a.evaluate("goalOn('2026-02-01').kcal") == 1700 and "above" in a.evaluate("cell('2026-02-01', false)")  # a back-dated period changes that day on purpose
+        a.click("[data-a=close]"); a.click("nav [data-v=Today]")
+        assert "Goal 1700 kcal" in a.inner_text("#app")
+
+        # weight tab
+        a.click("nav [data-v=Weight]")
+        a.fill("#wkg", "82,4"); a.click("[data-a=wsave]")
+        a.fill("#wdate", "2026-12-01"); a.fill("#wkg", "83.1"); a.click("[data-a=wsave]")
+        assert a.evaluate("wsorted().map(w => w.kg)") == [83.1, 82.4]
+        a.fill("#wkg", "8"); a.click("[data-a=wsave]"); assert a.evaluate("S.weights.length") == 2      # nonsense is refused
+        a.wait_for_selector("#wchart svg"); assert a.locator("#wchart circle[r='4']").count() == 2
+        a.hover("#wchart svg"); assert "kg" in a.inner_text("#wtip")
+        a.click("[data-a=wrange][data-v='30']"); a.click("[data-a=wrange][data-v='0']")
+        a.click("[data-a=wdel] >> nth=0"); assert a.evaluate("S.weights.length") == 1
+        a.click("[data-a=undo]"); assert a.evaluate("S.weights.length") == 2
+        a.click("[data-a=wedit] >> nth=0"); assert a.input_value("#wkg") in ("82.4", "83.1")
+        for w, h in ((1280, 600), (1536, 730), (1920, 855)):      # the weight tab is one page on computer screens
+            a.set_viewport_size({"width": w, "height": h})
+            assert a.evaluate("document.documentElement.scrollHeight <= innerHeight"), ("weight", w, h)
+        a.set_viewport_size({"width": 1280, "height": 800})
+        a.evaluate("document.activeElement.blur()"); a.wait_for_timeout(1500)   # sync waits while a field has focus
+        remote = a.evaluate("fetch('api/data').then(r => r.json())")["data"]
+        assert sorted(w["kg"] for w in remote["weights"]) == [82.4, 83.1] and len(remote["goals"]) == 2, remote   # synced
+        csv = a.evaluate("simpleCSV()")
+        assert any(l.startswith("weight,") and l.endswith(",83.1,,") for l in csv.split("\n"))
+        a.evaluate("t => importText(t)", "type,id,date,title,calories,protein,carbohydrates,fat,weight,settingKey,settingValue\nweight,CFCED9A5-F9EE-474B-93FB-43E1DC28154B,2026-09-25T22:00:00Z,,,,,,80.7,,\n")
+        assert a.evaluate("S.weights.some(w => w.kg === 80.7 && w.date === iso(new Date('2026-09-25T22:00:00Z')))")
+
         # upgrading a device that has data from before accounts
         old = browser.new_context().new_page(); old.goto(url); old.wait_for_selector("#loginform")
         old.evaluate("""localStorage.setItem('mattismat.v1', JSON.stringify({goal:2100,pgoal:0,foods:[],meals:[],log:[{id:'offline1',date:'2026-01-01',slot:'Lunch',name:'Offline',detail:'',kcal:1,p:0,c:0,f:0}]}));

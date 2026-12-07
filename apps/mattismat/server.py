@@ -45,9 +45,8 @@ def store(user, doc):
     auth.write(path, doc)
 
 def valid(data):
-    return (all(isinstance(data.get(k), (int, float)) for k in ("goal", "pgoal"))
-            and all(isinstance(data.get(k), list) and all(isinstance(x, dict) for x in data[k])
-                    for k in ("foods", "meals", "log")))
+    return all(isinstance(data.get(k), list) and all(isinstance(x, dict) for x in data[k])
+               for k in ("foods", "meals", "log", "goals", "weights"))
 
 class Handler(BaseHTTPRequestHandler):
     timeout = 20  # drop connections that stall

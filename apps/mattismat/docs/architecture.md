@@ -28,10 +28,12 @@ Second half of `app.js`: sync and accounts. It wraps `save` and `render`. The ac
 ## Data model
 
 ```text
-{ goal, pgoal,
+{ goals:   [{id, from: "YYYY-MM-DD", kcal, p}],   // periods; id = from; a day uses the latest period with from <= day, the earliest one if none; "1970-01-01" is the start
+  weights: [{id, date: "YYYY-MM-DD", kg}],          // id = date, one per date
   foods: [{id, fav?, name, basis: "100g"|"100ml"|"unit", unit, grams, kcal, p, c, f}],   // "Ingredients" in the UI; grams = g or ml in one unit
   meals: [{id, fav?, name, items: [ {fid, amt, mode: "g"|"ml"|"unit"} | {name, kcal, p, c, f} ]}],
   log:   [{id, date: "YYYY-MM-DD", slot, name, detail, kcal, p, c, f, fid?, mid?, mult?, per?, amt?, mode?, t?}] }
+// older data with `goal` and `pgoal` is migrated by `norm()` into one period that starts at "1970-01-01"
 // mid entries (saved meals) keep mult = servings and per = values for one serving, so servings can be edited later
 ```
 
@@ -57,7 +59,7 @@ Account files are changed only inside `auth.guard()` (thread lock plus a file lo
 
 The client does a three-way merge per item (last synced copy, local, server), then writes back. It runs after changes, when the app becomes visible, when the network returns and every 15 seconds. It waits while an add or edit screen is open. If the same item changed on two devices, one version wins.
 
-Top-level keys other than `goal`, `pgoal`, `foods`, `meals` and `log` are **dropped by the merge**. Extend `merge()` when adding new data.
+Top-level keys other than `foods`, `meals`, `log`, `goals` and `weights` are **dropped by the merge**. Extend `merge()` when adding new data. `server.py` refuses (400) a PUT that lacks any of these five lists, so a page from before version 2.0.0 cannot overwrite goals and weights; reload it.
 
 There is no service worker: an open page works offline and syncs later, but loading the app needs the server.
 

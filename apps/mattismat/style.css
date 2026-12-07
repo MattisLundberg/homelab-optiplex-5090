@@ -34,7 +34,7 @@ button.x{flex:none;width:44px;height:44px;padding:0;border:0;background:none;col
 .item>span{min-width:0;overflow-wrap:anywhere}.item small{display:block;color:var(--mut)}
 #fab{position:fixed;bottom:0;left:0;right:0;padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:var(--bg);border-top:1px solid var(--line)}
 #addbtn{display:block;width:100%;min-height:48px}
-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;max-width:488px;margin:auto}nav button{background:none;border-color:transparent;padding:10px 0;color:var(--mut);white-space:nowrap;font-size:clamp(12px,3.5vw,15px);letter-spacing:-.01em}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;max-width:488px;margin:auto}nav button{background:none;border-color:transparent;padding:10px 0;color:var(--mut);white-space:nowrap;font-size:clamp(11px,3vw,15px);letter-spacing:-.01em}
 .stepper{display:flex;align-items:center;gap:10px}.stepper b{flex:1;text-align:center;font-size:22px;font-variant-numeric:tabular-nums}.stepper button{width:56px;height:48px;font-size:26px;line-height:1;padding:0;flex:none}.chips{display:flex;gap:6px}.chips button{flex:1;padding:6px 0;min-height:36px}.lab{font-size:13px;color:var(--mut)}nav button.on{background:var(--card)}
 #sheet{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:5}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:488px;margin:auto;background:var(--fg);color:var(--bg);border-radius:12px;padding:8px 8px 8px 14px;z-index:9;display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -42,12 +42,16 @@ nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;max-width
 .side,.log{display:flex;flex-direction:column;gap:14px;min-width:0}
 /* computer screens: summary beside the meal log, wider pages elsewhere */
 #app:not(.today){padding-bottom:84px}
+button.link{background:none;border:0;color:var(--acc);min-height:0;padding:4px 6px;font-size:14px}
+.grid3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}.gh{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+#wchart{position:relative;height:200px}#wchart svg{display:block;touch-action:pan-y}#wchart .empty{padding:60px 0;text-align:center}
+.tip{position:absolute;transform:translateX(-50%);background:var(--fg);color:var(--bg);font-size:12px;padding:4px 8px;border-radius:8px;pointer-events:none;white-space:nowrap}
+.wr{gap:4px}.wr button{flex:none;padding:4px 9px;min-height:32px;font-size:13px}
 #about{margin-top:6px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}#about small{display:block;margin-top:2px;color:var(--mut);font-size:13px}
-@media (min-width:820px) and (max-height:700px){#app.settings{gap:8px;padding-top:8px;padding-bottom:72px}#app.settings #about{margin-top:2px;padding-top:8px}#app.settings h2{margin:0}#app.settings .card{padding:10px 16px;gap:6px}#app.settings button{min-height:36px;padding-block:5px}#app.settings input{min-height:36px}}
 @media (min-width:820px){
  #app{max-width:760px}
- #app.today{max-width:1040px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px;align-items:start}
- #app.today>.over{grid-column:1/-1}
+ #app.today,#app.weight{max-width:1040px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px;align-items:start}
+ #app.today>.over,#app.weight>.over,#app.weight>h2{grid-column:1/-1}
  #sh{max-width:640px}
  button:hover{border-color:var(--acc)}
 }
@@ -62,10 +66,18 @@ button:disabled{opacity:.5;cursor:default}
    a meal with many entries scrolls inside its own card. Tabs and the add button share one slim bar. */
 @media (min-width:820px) and (min-height:520px){
  #fab{height:68px;box-sizing:border-box;display:flex;justify-content:center;align-items:center;gap:14px;padding-block:10px}
- nav{width:488px;margin:0}
+ nav{width:600px;margin:0}
  #toast{bottom:84px}
  #app.today{max-width:1240px;height:calc(100dvh - 68px);box-sizing:border-box;padding-block:14px 6px;overflow:hidden;grid-template-columns:minmax(0,400px) minmax(0,1fr);align-items:stretch}
  #app.today>.side{overflow-y:auto;min-height:0;align-self:start;max-height:100%}
  #app.today>.log{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:14px;min-height:0}
  .slot{min-height:0;overflow:hidden}.slot .ents{flex:1;min-height:0;overflow-y:auto}
+}
+/* the Weight tab is one page on computer screens too: weigh-in and numbers on the left, trend above the history on the right */
+@media (min-width:820px) and (min-height:520px){
+ #app.weight{max-width:1240px;height:calc(100dvh - 68px);box-sizing:border-box;padding-block:14px 6px;overflow:hidden;grid-template-columns:minmax(0,400px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:14px 20px;align-items:stretch}
+ #app.weight>h2{margin:0}
+ #app.weight>.side{overflow-y:auto;min-height:0;align-self:start;max-height:100%}
+ #app.weight>.log{min-height:0}#app.weight>.log>.slot{flex:1}
+ #wchart{height:clamp(150px,34vh,300px)}
 }

@@ -2,6 +2,11 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-07 – MattisMat 2.1.0: goals for the past, phone date field
+
+- **Settings, Goals, History** now has **Add a goal period**: pick a start date (past or future), kcal and protein. Use it for a goal you had before, for example 2400 kcal until a date and 2000 since: set the oldest period ("The start") to 2400 and add 2000 from that date.
+- Date fields no longer stick out of their card on iPhone (the Weight tab and the goal history), and the goal history stacks the date above kcal and protein.
+
 ## 2026-12-07 – MattisMat 2.0.0: weight tab and goal periods
 
 - New **Weight** tab: log your weight on any date, see now / 7 days / 30 days / since the first weigh-in, a trend graph (1 month, 3 months, 1 year, all; hover or touch for a value) and a history you can edit or remove. One page without scrolling on computer screens.

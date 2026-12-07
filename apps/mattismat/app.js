@@ -1,5 +1,5 @@
 /* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
-const VERSION='2.0.0',UPDATED='2026-12-07';
+const VERSION='2.1.0',UPDATED='2026-12-07';
 /* each account has its own storage on this device */
 const USER=(()=>{try{return localStorage.getItem('mattismat.user')}catch(e){return null}})();
 const KEY='mattismat.v1.'+(USER||'nobody'), SLOTS=['Breakfast','Lunch','Dinner','Snacks'], M=['kcal','p','c','f'];
@@ -135,7 +135,7 @@ function render(){
  <div class="log"><div class="card"><div class="row between"><h3>Trend</h3><div class="chips wr">${[[30,'1 month'],[90,'3 months'],[365,'1 year'],[0,'All']].map(([n,l])=>`<button data-a="wrange" data-v="${n}" class="${wr===n?'on':''}">${l}</button>`).join('')}</div></div><div id="wchart"></div></div>
   <div class="card slot"><h3>History</h3>${desc.length?`<div class="ents">${desc.map(w=>{const i=ws.indexOf(w),p=ws[i-1];return `<div class="ent"><button class="item" data-a="wedit" data-v="${w.date}"><span>${dfmt(w.date,1)}<small>${p?signed(w.kg-p.kg)+' kg since '+dfmt(p.date):'First weigh-in'}</small></span><b>${kg(w.kg)} kg</b></button><button class="x" data-a="wdel" data-v="${w.date}" aria-label="Remove weigh-in from ${dfmt(w.date,1)}">×</button></div>`}).join('')}</div>${ws.length>60?'<div class="mut">Showing the latest 60.</div>':''}`:'<div class="mut">Your weigh-ins are listed here. Tap one to change it.</div>'}</div></div>`}
  views.Settings=`<h2>Settings</h2>
- <div class="card"><div class="row between"><h3>Goals</h3><button class="link" data-a="goals">History</button></div><div class="grid"><label>Daily kcal<input id="goal" inputmode="numeric" value="${goalOn(now).kcal}"></label><label>Protein g<input id="pgoal" inputmode="numeric" value="${goalOn(now).p||''}"></label></div><div class="mut">A new goal starts today. Earlier days keep the goal they had.</div></div>
+ <div class="card"><div class="row between"><h3>Goals</h3><button class="link" data-a="goals">History</button></div><div class="grid"><label>Daily kcal<input id="goal" inputmode="numeric" value="${goalOn(now).kcal}"></label><label>Protein g<input id="pgoal" inputmode="numeric" value="${goalOn(now).p||''}"></label></div><div class="mut">A new goal starts today. Earlier days keep the goal they had. For a past goal, open History.</div></div>
  <div class="card"><h3>Your data</h3><div class="mut">Stored only in this browser. Export a backup now and then.</div>
  <div class="row"><button data-a="csv">Export for Simple Calories</button><button data-a="json">Back up everything</button></div>
  <label>Import a CSV or backup file<input id="file" type="file" accept=".csv,.json,text/csv,application/json"></label><textarea id="out" hidden rows="6" style="width:100%"></textarea></div>`;
@@ -193,7 +193,9 @@ function sheet(){
  }
  if(ui.v==='goals'){
   const gs=[...S.goals].sort((a,b)=>a.from<b.from?1:-1),now=iso(new Date());
-  h=head('Goal history')+`<div class="card"><div class="mut">A goal starts on its date and holds until the next one starts. Every day is judged against the goal of its own period, so a new goal never changes the colours of earlier days. Correct a date or a value here if you need to.</div>
+  h=head('Goal history')+`<div class="card"><h3>Add a goal period</h3><div class="mut">For a goal you had in the past, or one that starts later. It holds from its date until the next period starts. Example: you had 2400 kcal until 23 Nov and 2000 since. Set the oldest period below to 2400, then add 2000 from 23 Nov.</div>
+  <div class="grid3"><label>From<input id="gfrom" type="date" value="${now}"></label><label>kcal<input id="gk" inputmode="numeric" value="${goalOn(now).kcal}"></label><label>Protein g<input id="gp" inputmode="numeric" value="${goalOn(now).p||''}"></label></div><button class="go" data-a="gadd">Add period</button></div>
+  <div class="card"><h3>Periods</h3><div class="mut">Every day is judged against the goal of its own period. Correct a date or a value here if you need to.</div>
   ${gs.map(g=>`<div class="gh" data-id="${esc(g.id)}"><div class="grid3"><label>From${g.from===BEGIN?'<input class="gd" value="The start" disabled>':`<input class="gd" type="date" value="${esc(g.from)}" max="${now}">`}</label><label>kcal<input class="gk" inputmode="numeric" value="${g.kcal}"></label><label>Protein g<input class="gp" inputmode="numeric" value="${g.p||''}"></label></div>${gs.length>1?`<button data-a="gdel" data-v="${esc(g.id)}">Remove this period</button>`:''}</div>`).join('')}</div>`;
  }
  if(ui.v==='pin'){
@@ -369,6 +371,9 @@ function importText(t){
 }
 Object.assign(A,{
  goals:()=>{ui={v:'goals'};sheet()},
+ gadd:()=>{const d=$('#gfrom').value,k=Math.round(num($('#gk').value)),p=Math.round(num($('#gp').value));
+  if(!/^\d{4}-\d\d-\d\d$/.test(d)||d<=BEGIN||!k)return toast('Pick a date and enter the kcal goal');
+  change('Goal from '+dfmt(d,1)+': '+k+' kcal',()=>{S.goals=S.goals.filter(g=>g.id!==d).concat({id:d,from:d,kcal:k,p})});sheet()},
  gdel:v=>{if(S.goals.length>1)change('Removed that goal period',()=>{S.goals=S.goals.filter(g=>g.id!==v)});sheet()},
  wrange:v=>{wr=+v;render()},
  wsave:()=>{const k=Math.round(num($('#wkg').value)*10)/10,d=$('#wdate').value||iso(new Date());

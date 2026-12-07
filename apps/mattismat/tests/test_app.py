@@ -275,11 +275,16 @@ def run(url, manage_users):
         a.fill("#goal", "1700"); a.dispatch_event("#goal", "change"); assert a.evaluate("S.goals.length") == 2   # same day: replaced
         a.click("[data-a=goals]"); a.locator(".gh").first.locator(".gd").fill("2026-01-15"); a.locator(".gh").first.locator(".gd").dispatch_event("change")
         assert a.evaluate("goalOn('2026-02-01').kcal") == 1700 and "above" in a.evaluate("cell('2026-02-01', false)")  # a back-dated period changes that day on purpose
+        a.fill("#gfrom", "2026-02-10"); a.fill("#gk", "2400"); a.click("[data-a=gadd]")      # a goal for the past, added from the history sheet
+        assert a.evaluate("goalOn('2026-02-01').kcal") == 1700 and a.evaluate("goalOn('2026-02-10').kcal") == 2400 and a.evaluate("S.goals.length") == 3
         a.click("[data-a=close]"); a.click("nav [data-v=Today]")
-        assert "Goal 1700 kcal" in a.inner_text("#app")
+        assert "Goal 2400 kcal" in a.inner_text("#app")  # the newest period applies today
 
         # weight tab
-        a.click("nav [data-v=Weight]")
+        a.set_viewport_size({"width": 390, "height": 844}); a.click("nav [data-v=Weight]")
+        box = a.locator("#wdate").bounding_box(); card = a.locator("#wdate").locator("xpath=ancestor::div[contains(@class,'card')]").bounding_box()
+        assert box["x"] + box["width"] <= card["x"] + card["width"] - 8, (box, card)     # nothing sticks out of the card on a phone
+        a.set_viewport_size({"width": 1280, "height": 800})
         a.fill("#wkg", "82,4"); a.click("[data-a=wsave]")
         a.fill("#wdate", "2026-12-01"); a.fill("#wkg", "83.1"); a.click("[data-a=wsave]")
         assert a.evaluate("wsorted().map(w => w.kg)") == [83.1, 82.4]
@@ -296,7 +301,7 @@ def run(url, manage_users):
         a.set_viewport_size({"width": 1280, "height": 800})
         a.evaluate("document.activeElement.blur()"); a.wait_for_timeout(1500)   # sync waits while a field has focus
         remote = a.evaluate("fetch('api/data').then(r => r.json())")["data"]
-        assert sorted(w["kg"] for w in remote["weights"]) == [82.4, 83.1] and len(remote["goals"]) == 2, remote   # synced
+        assert sorted(w["kg"] for w in remote["weights"]) == [82.4, 83.1] and len(remote["goals"]) == 3, remote   # synced
         csv = a.evaluate("simpleCSV()")
         assert any(l.startswith("weight,") and l.endswith(",83.1,,") for l in csv.split("\n"))
         a.evaluate("t => importText(t)", "type,id,date,title,calories,protein,carbohydrates,fat,weight,settingKey,settingValue\nweight,CFCED9A5-F9EE-474B-93FB-43E1DC28154B,2026-09-25T22:00:00Z,,,,,,80.7,,\n")

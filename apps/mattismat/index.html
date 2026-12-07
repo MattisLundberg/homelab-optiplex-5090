@@ -38,7 +38,8 @@ button.x{flex:none;width:44px;height:44px;padding:0;border:0;background:none;col
 .item>span{min-width:0;overflow-wrap:anywhere}.item small{display:block;color:var(--mut)}
 #fab{position:fixed;bottom:0;left:0;right:0;padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:var(--bg);border-top:1px solid var(--line)}
 #addbtn{display:block;width:100%;max-width:488px;margin:0 auto 8px}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-width:488px;margin:auto}nav button{background:none;border-color:transparent;padding:9px 2px;color:var(--mut)}nav button.on{background:var(--card)}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;max-width:488px;margin:auto}nav button{background:none;border-color:transparent;padding:10px 0;color:var(--mut);white-space:nowrap;font-size:clamp(12px,3.5vw,15px);letter-spacing:-.01em}
+.stepper{display:flex;align-items:center;gap:10px}.stepper b{flex:1;text-align:center;font-size:22px;font-variant-numeric:tabular-nums}.stepper button{width:56px;height:48px;font-size:26px;line-height:1;padding:0;flex:none}.chips{display:flex;gap:6px}.chips button{flex:1;padding:6px 0;min-height:36px}.lab{font-size:13px;color:var(--mut)}nav button.on{background:var(--card)}
 #sheet{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:5}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(136px + env(safe-area-inset-bottom,0px));max-width:488px;margin:auto;background:var(--fg);color:var(--bg);border-radius:12px;padding:8px 8px 8px 14px;z-index:9;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #toast button{background:var(--bg);color:var(--fg)}
@@ -56,6 +57,8 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-width:488px;mar
 @media (min-width:520px){.addrow{grid-template-columns:repeat(3,1fr)}.addrow button:last-child{grid-column:auto}}
 #sheet:not([hidden])~#toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .item{padding:14px 0}.ent .item{padding:12px 0}
+.pick{flex-direction:row;align-items:center;gap:12px;border-top:1px solid var(--line);padding:12px 0;font-size:16px;color:var(--fg)}.pick input{width:auto;flex:none;min-height:0;transform:scale(1.3)}.pick span{flex:1;min-width:0;overflow-wrap:anywhere}.pick small{display:block;color:var(--mut);font-size:13px}.pick b{white-space:nowrap}
+button:disabled{opacity:.5;cursor:default}
 </style>
 <main id="app"></main>
 <div id="fab"><button id="addbtn" class="go" data-a="open">Add meal or ingredient</button><nav aria-label="Sections"></nav></div>
@@ -123,9 +126,11 @@ const perOf=e=>e.per||scale(e,1);
 /* "save as" buttons for a logged entry; hidden when the ingredient or meal it came from still exists */
 const saveas=e=>{const ing=!(e.fid&&food(e.fid)),meal=!(e.mid&&S.meals.some(m=>m.id===e.mid));
  return ing||meal?`<div class="row">${ing?'<button data-a="asfood">Save as ingredient</button>':''}${meal?'<button data-a="asmeal">Save as meal</button>':''}</div>`:''};
+const prevEntries=slot=>S.log.filter(e=>e.date===shift(day,-1)&&e.slot===slot);
+const prevName=()=>day===iso(new Date())?'yesterday':'the day before';
 const dayName=()=>{const now=iso(new Date());return day===now?'today':day===shift(now,-1)?'yesterday':new Date(day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
 function render(){
- const today=S.log.filter(e=>e.date===day),t=sum(today),left=S.goal-Math.round(t.kcal),now=iso(new Date());
+ const today=S.log.filter(e=>e.date===day),t=sum(today),left=S.goal-Math.round(t.kcal),now=iso(new Date()),hasPrev=S.log.some(e=>e.date===shift(day,-1));
  const title=day===now?'Today':day===shift(now,-1)?'Yesterday':new Date(day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
  const views={};
  views.Today=`<div class="side"><div class="row between"><button data-a="day" data-v="-1" aria-label="Previous day">‹</button><h2>${title}</h2><button data-a="day" data-v="1" aria-label="Next day">›</button></div>
@@ -135,10 +140,10 @@ function render(){
  <div class="bar"><i class="${left<0?'over':''}" style="width:${Math.min(100,t.kcal/(S.goal||1)*100)}%"></i></div>
  <div class="mut">${Math.round(t.kcal)} eaten of ${S.goal}</div>
  <div class="macros"><div><b style="color:var(--p)">${r(t.p)} g</b><span class="mut">Protein${S.pgoal?' / '+S.pgoal:''}</span></div><div><b style="color:var(--c)">${r(t.c)} g</b><span class="mut">Carbs</span></div><div><b style="color:var(--f)">${r(t.f)} g</b><span class="mut">Fat</span></div></div></div>
- </div><div class="log">${SLOTS.map(s=>{const es=today.filter(e=>e.slot===s),prev=S.log.filter(e=>e.date===shift(day,-1)&&e.slot===s);
+ </div><div class="log">${SLOTS.map(s=>{const es=today.filter(e=>e.slot===s);
   return `<div class="card"><div class="row between"><h3>${s}</h3><span class="mut">${Math.round(sum(es).kcal)} kcal</span></div>
   <div>${es.map(e=>`<div class="ent"><button class="item" data-a="entry" data-v="${esc(e.id)}"><span>${esc(e.name)}<small>${esc(e.detail)} · ${line(e)}</small></span><b>${Math.round(e.kcal)}</b></button><button class="x" data-a="quickdel" data-v="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">×</button></div>`).join('')}</div>
-  <div class="row"><button data-a="open" data-v="${s}">Add</button>${prev.length?`<button data-a="prev" data-v="${s}">Copy ${s.toLowerCase()} from ${day===now?'yesterday':'day before'}: ${esc(prev.slice(0,3).map(e=>e.name).join(', '))}${prev.length>3?` and ${prev.length-3} more`:''} (${Math.round(sum(prev).kcal)} kcal)</button>`:''}</div></div>`}).join('')}</div>`;
+  <div class="row"><button data-a="open" data-v="${s}">Add</button>${hasPrev?`<button data-a="copyprev" data-v="${s}">Copy previous</button>`:''}</div></div>`}).join('')}</div>`;
  views.Meals=`<h2>Meals</h2>${saved('Saved meals',favFirst(S.meals).map(m=>mrow('homemeal',m)),'newmeal','Create a meal','No saved meals yet. Save the things you eat often as meals.')}`;
  views.Ingredients=`<h2>Ingredients</h2>${saved('Saved ingredients',favFirst(S.foods).map(x=>frow('homefood',x)),'newfood','Create an ingredient','No saved ingredients yet.')}`;
  views.Settings=`<h2>Settings</h2>
@@ -150,8 +155,9 @@ function render(){
  $('nav').innerHTML=Object.keys(views).map(v=>`<button data-a="tab" data-v="${v}" ${v===tab?'class="on" aria-current="page"':''}>${v}</button>`).join('');
 }
 
-const slotSel=()=>`<label>Log under<select id="slot">${SLOTS.map(s=>`<option ${s===ui.slot?'selected':''}>${s}</option>`).join('')}</select></label>`;
+const slotSel=(l='Log under')=>`<label>${l}<select id="slot">${SLOTS.map(s=>`<option ${s===ui.slot?'selected':''}>${s}</option>`).join('')}</select></label>`;
 const head=t=>`<div class="row between"><h2>${t}</h2><button data-a="close">Close</button></div>`;
+const stepper=(l,v)=>`<div class="lab">${l}</div><div class="stepper"><button data-a="mdec" aria-label="Fewer">−</button><b id="multv" aria-live="polite">${r(num(v))}</b><button data-a="minc" aria-label="More">+</button></div><div class="chips">${[0.5,1,2,3,4].map(n=>`<button data-a="mset" data-v="${n}" class="${num(v)===n?'on':''}">${n===0.5?'½':n}</button>`).join('')}</div>`;
 const field=(id,l,v,dec=true)=>`<label>${l}<input id="${id}" ${dec?'inputmode="decimal"':''} value="${esc(v??'')}" autocomplete="off"></label>`;
 function sheet(){
  const el=$('#sheet');el.hidden=!ui;$('#fab').hidden=!!ui;document.body.style.overflow=ui?'hidden':'';if(!ui)return;
@@ -164,6 +170,11 @@ function sheet(){
   h=head(esc(f.name))+`<div class="card">${slotSel()}<div class="row">${modes(f).map(m=>`<button class="${m===ui.mode?'on':''}" data-a="mode" data-v="${m}">${m==='unit'?esc(f.unit||'serving'):m==='ml'?'Millilitres':'Grams'}</button>`).join('')}</div>
   ${field('amt',ui.mode==='ml'?'Millilitres drunk':ui.mode==='g'?'Grams eaten':'How many',ui.amt)}<div id="prev"></div><button class="go" data-a="log">${ui.eid?'Update entry':'Add to log'}</button>
   ${ui.eid?'<div class="row"><button data-a="again">Add a copy today</button><button data-a="delentry">Remove entry</button></div>'+saveas(S.log.find(x=>x.id===ui.eid)):''}</div>`;
+ }else if(ui.v==='copy'){
+  const es=prevEntries(ui.from),on=es.filter(e=>!ui.skip.includes(e.id)),have=SLOTS.filter(x=>prevEntries(x).length);
+  h=head('Copy from '+prevName())+`<div class="card"><div class="grid"><label>Copy from<select id="from">${have.map(x=>`<option ${x===ui.from?'selected':''}>${x}</option>`).join('')}</select></label>${slotSel('Copy to')}</div>
+  <div>${es.map(e=>`<label class="pick"><input type="checkbox" data-id="${esc(e.id)}" ${ui.skip.includes(e.id)?'':'checked'}><span>${esc(e.name)}<small>${esc(e.detail)}</small></span><b>${Math.round(e.kcal)}</b></label>`).join('')}</div>
+  <button class="go" data-a="docopy" ${on.length?'':'disabled'}>${on.length?`Copy ${on.length} ${on.length===1?'item':'items'} (${Math.round(sum(on).kcal)} kcal)`:'Nothing selected'}</button></div>`;
  }else if(ui.v==='food'){
   const f=ui.d;
   h=head(ui.fid?'Edit ingredient':'New ingredient')+`<div class="card">${field('name','Name',f.name,false)}
@@ -173,7 +184,7 @@ function sheet(){
   <button class="go" data-a="savefood">Save ingredient</button>${ui.manage&&ui.fid?'<div class="row"><button data-a="tomeal">Make it a meal</button><button data-a="delfood">Delete ingredient</button></div>':''}</div>`;
  }else if(ui.v==='serve'){
   const e=S.log.find(x=>x.id===ui.eid);
-  h=head(esc(e.name))+`<div class="card">${slotSel()}${field('mult','Servings',ui.mult)}<div class="mut">${esc(String(e.detail||'').replace(/^[\d.]+ servings: /,''))}</div><div id="prev"></div><button class="go" data-a="saveserve">Update entry</button>
+  h=head(esc(e.name))+`<div class="card">${slotSel()}${stepper('Servings',ui.mult)}<div class="mut">${esc(String(e.detail||'').replace(/^[\d.]+ servings: /,''))}</div><div id="prev"></div><button class="go" data-a="saveserve">Update entry</button>
   <div class="row"><button data-a="again">Add a copy today</button><button data-a="delentry">Remove entry</button></div>${saveas(e)}</div>`;
  }else if(ui.v==='quick'){
   const e=ui.d;
@@ -189,7 +200,7 @@ function sheet(){
    return `<div class="row between"><b style="min-width:0">${esc(f.name)}</b>${rm}</div><div class="grid"><label>Amount<input class="ia" data-n="${n}" inputmode="decimal" value="${i.amt}"></label><label>Unit<select class="im" data-n="${n}">${modes(f).map(m=>`<option value="${m}" ${m===i.mode?'selected':''}>${m==='unit'?esc(f.unit||'serving'):m==='ml'?'ml':'grams'}</option>`).join('')}</select></label></div>`}).join('')}
   <button data-a="custom">Type in an ingredient or the whole meal</button>
   <label>Or pick a saved ingredient<select id="ing"><option value="">Choose one</option>${S.foods.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select></label>
-  ${ui.manage?'':field('mult','Servings (2 for two of this meal)',ui.mult??'1')}<div id="prev"></div>${ui.manage?`<button class="go" data-a="savemeal">Save meal</button>${ui.mid?'<button data-a="delmeal">Delete meal</button>':''}`:`<button class="go" data-a="logmeal">Add to ${dayName()}</button><button data-a="savemeal">${ui.mid?'Save changes to meal':'Save to saved meals'}</button>`}</div>`;
+  ${ui.manage?'':stepper('Servings',ui.mult??'1')}<div id="prev"></div>${ui.manage?`<button class="go" data-a="savemeal">Save meal</button>${ui.mid?'<button data-a="delmeal">Delete meal</button>':''}`:`<button class="go" data-a="logmeal">Add to ${dayName()}</button><button data-a="savemeal">${ui.mid?'Save changes to meal':'Save to saved meals'}</button>`}</div>`;
  }
  if(ui.v==='pin'){
   const pin=(id,l,a)=>`<label>${l}<input id="${id}" type="password" inputmode="numeric" maxlength="8" autocomplete="${a}" required></label>`;
@@ -229,6 +240,7 @@ function oneOff(){const d=typed(),per=ui.eid?'all':($('#qbasis')?.value||'all');
 const close=()=>{ui=null;sheet()};
 const pick=(fid,slot)=>{const f=food(fid),mode=modes(f)[0];ui={v:'amount',fid,mode,amt:defAmt(f,mode),slot};sheet()};
 /* a named meal is logged as one line; an unnamed mix is logged ingredient by ingredient */
+const setMult=n=>{n=Math.min(50,Math.max(.5,n));ui.mult=String(n);$('#multv').textContent=r(n);document.querySelectorAll('.chips [data-a=mset]').forEach(b=>b.classList.toggle('on',+b.dataset.v===n));preview()};
 const mult=()=>ui.manage||ui.mult===undefined?1:num(ui.mult);
 function mealEntries(name,mid,items,slot,k=1){
  if(name){const one=scale(sum(items.map(itemCalc)),1),t=scale(one,k);return [{id:uid(),date:day,slot,name,mid,mult:k,per:one,detail:(k!==1?r(k)+' servings: ':'')+items.map(i=>i.fid?itemName(i):cleanItem(i,name).name).join(', '),...t}]}
@@ -249,7 +261,8 @@ const A={
  homemeal:v=>{const m=S.meals.find(x=>x.id===v);ui={v:'build',mid:v,name:m.name,items:mealItems(m).map(i=>({...i})),manage:true};sheet()},
  newfood:()=>{ui={v:'food',d:{basis:'100g'},manage:true};sheet()},
  newmeal:()=>{ui={v:'build',items:[],name:'',manage:true};sheet()},
- prev:v=>change('Copied '+v.toLowerCase(),()=>S.log.push(...S.log.filter(e=>e.date===shift(day,-1)&&e.slot===v).map(e=>copyOf(e)))),
+ copyprev:v=>{const from=prevEntries(v).length?v:SLOTS.find(x=>prevEntries(x).length);ui={v:'copy',slot:v,from,skip:[]};sheet()},
+ docopy:()=>{const es=prevEntries(ui.from).filter(e=>!ui.skip.includes(e.id)),slot=ui.slot;if(!es.length)return;change('Copied '+es.length+(es.length===1?' item':' items')+' to '+slot.toLowerCase(),()=>S.log.push(...es.map(e=>copyOf(e,slot))));close()},
  pick:v=>pick(v,val('slot')),
  mode:v=>{ui.slot=val('slot');ui.mode=v;ui.amt=defAmt(food(ui.fid),v);sheet()},
  log:()=>{const f=food(ui.fid),amt=num(ui.amt),slot=val('slot'),id=ui.eid,mode=ui.mode;if(!amt)return toast('Enter an amount');
@@ -257,6 +270,7 @@ const A={
  entry:v=>{const e=S.log.find(x=>x.id===v),f=food(e.fid);if(e.mid){ui={v:'serve',eid:v,mult:String(e.mult||1),slot:e.slot};return sheet()}
  ui=f&&modes(f).includes(e.mode)?{v:'amount',fid:f.id,mode:e.mode,amt:e.amt,slot:e.slot,eid:v}:{v:'quick',d:e,slot:e.slot,eid:v};sheet()},
  hist:v=>{const e=S.log.find(x=>x.id===v),slot=val('slot');change('Added '+e.name,()=>S.log.push(copyOf(e,slot)));close()},
+ mdec:()=>setMult(num(ui.mult)-(num(ui.mult)>1?1:.5)),minc:()=>setMult(num(ui.mult)+(num(ui.mult)>=1?1:.5)),mset:v=>setMult(+v),
  saveserve:()=>{const e=S.log.find(x=>x.id===ui.eid),k=num(ui.mult),slot=val('slot');if(!k)return toast('Enter how many servings');
   change('Updated',()=>{const per=perOf(e);Object.assign(e,{slot,mult:k,per,...scale(per,k),detail:(k!==1?r(k)+' servings: ':'')+String(e.detail||'').replace(/^[\d.]+ servings: /,'')})});close()},
  asfood:()=>{const e=S.log.find(x=>x.id===ui.eid),v=perOf(e);if(S.foods.some(x=>x.name.toLowerCase()===e.name.toLowerCase()))return toast('You already have an ingredient with that name');
@@ -359,7 +373,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)
 document.addEventListener('input',e=>{const t=e.target;if(!ui)return;
  if(t.id==='q'){ui.q=t.value;$('#results').innerHTML=results()}
  if(t.id==='amt'){ui.amt=t.value;preview()}
- if(t.id==='mult'){ui.mult=t.value;preview()}
  if(ui.v==='quick'&&/^(kcal|p|c|f|qa)$/.test(t.id))preview()
  if(t.id==='mname')ui.name=t.value;
  if(t.classList.contains('ci')){ui.items[t.dataset.n][t.dataset.k]=t.value;preview()}
@@ -367,6 +380,8 @@ document.addEventListener('input',e=>{const t=e.target;if(!ui)return;
 document.addEventListener('change',async e=>{const t=e.target;
  if(t.id==='goal'||t.id==='pgoal'){S[t.id]=Math.round(num(t.value));save();render()}
  if(t.id==='slot')ui.slot=t.value;
+ if(t.id==='from'){ui.from=t.value;ui.skip=[];sheet()}
+ if(ui?.v==='copy'&&t.dataset.id){const i=ui.skip.indexOf(t.dataset.id);if(i<0)ui.skip.push(t.dataset.id);else ui.skip.splice(i,1);sheet()}
  if(t.id==='basis')gw();
  if(t.id==='qbasis')qb();
  if(t.id==='ing'&&t.value){const f=food(t.value),mode=modes(f)[0];ui.items.push({fid:f.id,mode,amt:defAmt(f,mode)});sheet()}

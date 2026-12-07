@@ -2,6 +2,10 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-07 – MattisMat 1.2.0: Add meal button moved
+
+- The **Add meal to today** button now sits under the kcal summary on the Today tab instead of in the bottom bar, so the bottom tabs stay in the same place on every tab.
+
 ## 2026-12-07 – MattisMat 1.1.0: Today on one page
 
 - On computer screens the Today tab is one page with no scroll bar: summary and week on the left, the four meals in a 2×2 grid on the right, and the add button and tabs in one slim bar at the bottom. A meal with many entries scrolls inside its own card. Phones are unchanged.

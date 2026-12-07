@@ -1,5 +1,5 @@
 /* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
-const VERSION='1.1.0',UPDATED='2026-12-07';
+const VERSION='1.2.0',UPDATED='2026-12-07';
 /* each account has its own storage on this device */
 const USER=(()=>{try{return localStorage.getItem('mattismat.user')}catch(e){return null}})();
 const KEY='mattismat.v1.'+(USER||'nobody'), SLOTS=['Breakfast','Lunch','Dinner','Snacks'], M=['kcal','p','c','f'];
@@ -74,6 +74,7 @@ function render(){
  <div class="bar"><i class="${left<0?'over':''}" style="width:${Math.min(100,t.kcal/(S.goal||1)*100)}%"></i></div>
  <div class="mut">${Math.round(t.kcal)} eaten of ${S.goal}</div>
  <div class="macros"><div><b style="color:var(--p)">${r(t.p)} g</b><span class="mut">Protein${S.pgoal?' / '+S.pgoal:''}</span></div><div><b style="color:var(--c)">${r(t.c)} g</b><span class="mut">Carbs</span></div><div><b style="color:var(--f)">${r(t.f)} g</b><span class="mut">Fat</span></div></div></div>
+ <button id="addbtn" class="go" data-a="open">Add meal to ${dayName()}</button>
  </div><div class="log">${SLOTS.map(s=>{const es=today.filter(e=>e.slot===s);
   return `<div class="card slot"><div class="row between"><h3>${s}</h3><span class="mut">${Math.round(sum(es).kcal)} kcal</span></div>
   <div class="ents">${es.map(e=>`<div class="ent"><button class="item" data-a="entry" data-v="${esc(e.id)}"><span>${esc(e.name)}<small>${esc(e.detail)} · ${line(e)}</small></span><b>${Math.round(e.kcal)}</b></button><button class="x" data-a="quickdel" data-v="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">×</button></div>`).join('')}</div>
@@ -85,7 +86,7 @@ function render(){
  <div class="card"><h3>Your data</h3><div class="mut">Stored only in this browser. Export a backup now and then.</div>
  <div class="row"><button data-a="csv">Export for Simple Calories</button><button data-a="json">Back up everything</button></div>
  <label>Import a CSV or backup file<input id="file" type="file" accept=".csv,.json,text/csv,application/json"></label><textarea id="out" hidden rows="6" style="width:100%"></textarea></div>`;
- $('#app').className=tab.toLowerCase();$('#app').innerHTML=views[tab];$('#addbtn').hidden=tab!=='Today';$('#addbtn').textContent='Add meal to '+dayName();
+ $('#app').className=tab.toLowerCase();$('#app').innerHTML=views[tab];
  $('nav').innerHTML=Object.keys(views).map(v=>`<button data-a="tab" data-v="${v}" ${v===tab?'class="on" aria-current="page"':''}>${v}</button>`).join('');
 }
 

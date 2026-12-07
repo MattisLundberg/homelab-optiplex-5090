@@ -1,5 +1,5 @@
 /* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
-const VERSION='2.1.0',UPDATED='2026-12-07';
+const VERSION='2.2.0',UPDATED='2026-12-07';
 /* each account has its own storage on this device */
 const USER=(()=>{try{return localStorage.getItem('mattismat.user')}catch(e){return null}})();
 const KEY='mattismat.v1.'+(USER||'nobody'), SLOTS=['Breakfast','Lunch','Dinner','Snacks'], M=['kcal','p','c','f'];
@@ -24,6 +24,12 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S));stored=true}catc
 let tab='Today', day=iso(new Date()), lastToday=day, ui=null, undo=null, timer;
 const slotNow=()=>{const h=new Date().getHours();return h<11?'Breakfast':h<15?'Lunch':h<21?'Dinner':'Snacks'};
 const food=id=>S.foods.find(f=>f.id===id);
+/* tab icons: used instead of words on narrow screens, where only the open tab shows its name */
+const ICON={Today:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ Meals:'<path d="M3 12h18a9 9 0 0 1-18 0z"/><path d="M9 3.5v3M12 3v4M15 3.5v3"/>',
+ Ingredients:'<path d="M12 7C7 5 4 8 4 13c0 4 3 8 8 8s8-4 8-8c0-5-3-8-8-6z"/><path d="M12 7c0-2 1-3 3-4"/>',
+ Weight:'<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 10a4 4 0 0 1 8 0z"/><path d="M12 10l2-2.5"/>',
+ Settings:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'};
 let wr=90;
 const wsorted=()=>[...S.weights].sort((a,b)=>a.date<b.date?-1:1);
 const dnum=s=>Math.round(new Date(s+'T12:00').getTime()/864e5);
@@ -62,8 +68,11 @@ function drawChart(){
 }
 addEventListener('resize',()=>{if(tab==='Weight')drawChart()});
 const goalOn=d=>{let c=null,first=null;S.goals.forEach(g=>{if(!first||g.from<first.from)first=g;if(g.from<=d&&(!c||g.from>c.from))c=g});return c||first};
-function setGoal(kcal,p,from){const cur=goalOn(from);if(cur.kcal===kcal&&cur.p===p)return false;
- S.goals=S.goals.filter(g=>g.id!==from).concat({id:from,from,kcal,p});return true}
+function setGoal(kcal,p,from,bulk){const cur=goalOn(from);if(cur.kcal===kcal&&cur.p===p&&!!cur.bulk===!!bulk)return false;
+ S.goals=S.goals.filter(g=>g.id!==from).concat({id:from,from,kcal,p,...(bulk?{bulk:true}:{})});return true}
+/* a period is either "stay under" (cutting: green at or under the goal) or "reach at least" (bulking: green at or over it) */
+const goalText=G=>G.bulk?'Goal at least '+G.kcal+' kcal':'Goal '+G.kcal+' kcal';
+const typeSel=(id,bulk)=>`<label>Goal type<select ${id[0]==='#'?`id="${id.slice(1)}"`:`class="${id}"`}><option value="cut" ${bulk?'':'selected'}>Stay under (cutting)</option><option value="bulk" ${bulk?'selected':''}>Reach at least (bulking)</option></select></label>`;
 /* basis is 100g, 100ml or unit. Mode is g, ml or unit: g and ml are the amount itself, unit is a count (times f.grams for per-100 ingredients) */
 const vol=f=>f.basis==='100ml';
 function calc(f,amt,mode){const k=f.basis==='unit'?amt:(mode==='unit'?amt*f.grams:amt)/100;const o={};M.forEach(m=>o[m]=r(f[m]*k));return o}
@@ -85,8 +94,8 @@ const copyOf=(e,slot)=>({...e,id:uid(),date:day,slot:slot||e.slot});
 let month=null; /* first day of the month on show, or null for the week view */
 const shiftMonth=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(1);d.setMonth(d.getMonth()+n);return iso(d)};
 function cell(d,weekday){
- const es=S.log.filter(e=>e.date===d),k=Math.round(sum(es).kcal),gk=goalOn(d).kcal,st=!es.length?'':k>gk?'above':'under',dt=new Date(d+'T12:00'),now=iso(new Date());
- return `<button class="${st} ${d===day?'sel':''} ${d===now?'now':''}" data-a="goto" data-v="${d}" title="${es.length?k+' of '+gk+' kcal':'Goal '+gk+' kcal'}" aria-label="${dt.toDateString()}, ${es.length?k+' of '+gk+' kcal, '+(st==='above'?'over goal':'within goal'):'nothing logged, goal '+gk+' kcal'}" ${d===day?'aria-current="date"':''}>${weekday?dt.toLocaleDateString('en-GB',{weekday:'short'}):''}<b>${dt.getDate()}</b></button>`;
+ const es=S.log.filter(e=>e.date===d),k=Math.round(sum(es).kcal),G=goalOn(d),gk=G.kcal,st=!es.length?'':(G.bulk?k<gk:k>gk)?'missed':'met',dt=new Date(d+'T12:00'),now=iso(new Date());
+ return `<button class="${st} ${d===day?'sel':''} ${d===now?'now':''}" data-a="goto" data-v="${d}" title="${es.length?k+' of '+gk+' kcal':goalText(G)}" aria-label="${dt.toDateString()}, ${es.length?k+' of '+gk+' kcal, '+(st==='missed'?(G.bulk?'below goal':'over goal'):(G.bulk?'goal reached':'within goal')):'nothing logged, goal '+gk+' kcal'}" ${d===day?'aria-current="date"':''}>${weekday?dt.toLocaleDateString('en-GB',{weekday:'short'}):''}<b>${dt.getDate()}</b></button>`;
 }
 const weekday=d=>(new Date(d+'T12:00').getDay()+6)%7;
 function calendar(){
@@ -114,9 +123,9 @@ function render(){
  views.Today=`<div class="side"><div class="row between"><button data-a="day" data-v="-1" aria-label="Previous day">‹</button><h2>${title}</h2><button data-a="day" data-v="1" aria-label="Next day">›</button></div>
  ${calendar()}
  ${stored?'':'<div class="card over">This browser is not saving data. Anything you add will be lost when you close the page.</div>'}
- <div class="card"><div><span class="big ${left<0?'over':''}">${Math.abs(left)}</span> kcal ${left<0?'over':'left'}</div>
- <div class="bar"><i class="${left<0?'over':''}" style="width:${Math.min(100,t.kcal/(G.kcal||1)*100)}%"></i></div>
- <div class="row between mut"><span>${Math.round(t.kcal)} eaten</span><span>Goal ${G.kcal} kcal</span></div>
+ <div class="card"><div><span class="big ${G.bulk?(left<=0?'ok':''):(left<0?'over':'')}">${Math.abs(left)}</span> kcal ${G.bulk?(left>0?'to go':left===0?'· goal reached':'above goal'):(left<0?'over':'left')}</div>
+ <div class="bar"><i class="${G.bulk?(left<=0?'ok':''):(left<0?'over':'')}" style="width:${Math.min(100,t.kcal/(G.kcal||1)*100)}%"></i></div>
+ <div class="row between mut"><span>${Math.round(t.kcal)} eaten</span><span>${goalText(G)}</span></div>
  <div class="macros"><div><b style="color:var(--p)">${r(t.p)} g</b><span class="mut">Protein${G.p?' / '+G.p:''}</span></div><div><b style="color:var(--c)">${r(t.c)} g</b><span class="mut">Carbs</span></div><div><b style="color:var(--f)">${r(t.f)} g</b><span class="mut">Fat</span></div></div></div>
  <button id="addbtn" class="go" data-a="open">Add meal to ${dayName()}</button>
  </div><div class="log">${SLOTS.map(s=>{const es=today.filter(e=>e.slot===s);
@@ -135,12 +144,12 @@ function render(){
  <div class="log"><div class="card"><div class="row between"><h3>Trend</h3><div class="chips wr">${[[30,'1 month'],[90,'3 months'],[365,'1 year'],[0,'All']].map(([n,l])=>`<button data-a="wrange" data-v="${n}" class="${wr===n?'on':''}">${l}</button>`).join('')}</div></div><div id="wchart"></div></div>
   <div class="card slot"><h3>History</h3>${desc.length?`<div class="ents">${desc.map(w=>{const i=ws.indexOf(w),p=ws[i-1];return `<div class="ent"><button class="item" data-a="wedit" data-v="${w.date}"><span>${dfmt(w.date,1)}<small>${p?signed(w.kg-p.kg)+' kg since '+dfmt(p.date):'First weigh-in'}</small></span><b>${kg(w.kg)} kg</b></button><button class="x" data-a="wdel" data-v="${w.date}" aria-label="Remove weigh-in from ${dfmt(w.date,1)}">×</button></div>`}).join('')}</div>${ws.length>60?'<div class="mut">Showing the latest 60.</div>':''}`:'<div class="mut">Your weigh-ins are listed here. Tap one to change it.</div>'}</div></div>`}
  views.Settings=`<h2>Settings</h2>
- <div class="card"><div class="row between"><h3>Goals</h3><button class="link" data-a="goals">History</button></div><div class="grid"><label>Daily kcal<input id="goal" inputmode="numeric" value="${goalOn(now).kcal}"></label><label>Protein g<input id="pgoal" inputmode="numeric" value="${goalOn(now).p||''}"></label></div><div class="mut">A new goal starts today. Earlier days keep the goal they had. For a past goal, open History.</div></div>
+ <div class="card"><div class="row between"><h3>Goals</h3><button class="link" data-a="goals">History</button></div><div class="grid"><label>Daily kcal<input id="goal" inputmode="numeric" value="${goalOn(now).kcal}"></label><label>Protein g<input id="pgoal" inputmode="numeric" value="${goalOn(now).p||''}"></label></div>${typeSel('#gtype',goalOn(now).bulk)}<div class="mut">A new goal starts today. Earlier days keep the goal they had. For a past goal, open History.</div></div>
  <div class="card"><h3>Your data</h3><div class="mut">Stored only in this browser. Export a backup now and then.</div>
  <div class="row"><button data-a="csv">Export for Simple Calories</button><button data-a="json">Back up everything</button></div>
  <label>Import a CSV or backup file<input id="file" type="file" accept=".csv,.json,text/csv,application/json"></label><textarea id="out" hidden rows="6" style="width:100%"></textarea></div>`;
  $('#app').className=tab.toLowerCase();$('#app').innerHTML=views[tab];
- $('nav').innerHTML=Object.keys(views).map(v=>`<button data-a="tab" data-v="${v}" ${v===tab?'class="on" aria-current="page"':''}>${v}</button>`).join('');
+ $('nav').innerHTML=Object.keys(views).map(v=>`<button data-a="tab" data-v="${v}" aria-label="${v}" title="${v}" ${v===tab?'class="on" aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[v]}</svg><span>${v}</span></button>`).join('');
  if(tab==='Weight')drawChart();
 }
 
@@ -194,9 +203,9 @@ function sheet(){
  if(ui.v==='goals'){
   const gs=[...S.goals].sort((a,b)=>a.from<b.from?1:-1),now=iso(new Date());
   h=head('Goal history')+`<div class="card"><h3>Add a goal period</h3><div class="mut">For a goal you had in the past, or one that starts later. It holds from its date until the next period starts. Example: you had 2400 kcal until 23 Nov and 2000 since. Set the oldest period below to 2400, then add 2000 from 23 Nov.</div>
-  <div class="grid3"><label>From<input id="gfrom" type="date" value="${now}"></label><label>kcal<input id="gk" inputmode="numeric" value="${goalOn(now).kcal}"></label><label>Protein g<input id="gp" inputmode="numeric" value="${goalOn(now).p||''}"></label></div><button class="go" data-a="gadd">Add period</button></div>
+  <div class="grid3"><label>From<input id="gfrom" type="date" value="${now}"></label><label>kcal<input id="gk" inputmode="numeric" value="${goalOn(now).kcal}"></label><label>Protein g<input id="gp" inputmode="numeric" value="${goalOn(now).p||''}"></label></div>${typeSel('#gb',goalOn(now).bulk)}<button class="go" data-a="gadd">Add period</button></div>
   <div class="card"><h3>Periods</h3><div class="mut">Every day is judged against the goal of its own period. Correct a date or a value here if you need to.</div>
-  ${gs.map(g=>`<div class="gh" data-id="${esc(g.id)}"><div class="grid3"><label>From${g.from===BEGIN?'<input class="gd" value="The start" disabled>':`<input class="gd" type="date" value="${esc(g.from)}" max="${now}">`}</label><label>kcal<input class="gk" inputmode="numeric" value="${g.kcal}"></label><label>Protein g<input class="gp" inputmode="numeric" value="${g.p||''}"></label></div>${gs.length>1?`<button data-a="gdel" data-v="${esc(g.id)}">Remove this period</button>`:''}</div>`).join('')}</div>`;
+  ${gs.map(g=>`<div class="gh" data-id="${esc(g.id)}"><div class="grid3"><label>From${g.from===BEGIN?'<input class="gd" value="The start" disabled>':`<input class="gd" type="date" value="${esc(g.from)}" max="${now}">`}</label><label>kcal<input class="gk" inputmode="numeric" value="${g.kcal}"></label><label>Protein g<input class="gp" inputmode="numeric" value="${g.p||''}"></label></div>${typeSel('gb',g.bulk)}${gs.length>1?`<button data-a="gdel" data-v="${esc(g.id)}">Remove this period</button>`:''}</div>`).join('')}</div>`;
  }
  if(ui.v==='pin'){
   const pin=(id,l,a)=>`<label>${l}<input id="${id}" type="password" inputmode="numeric" maxlength="8" autocomplete="${a}" required></label>`;
@@ -352,10 +361,10 @@ function importSimple(H,rows){
   const match=(spare[sig(e.date,e.name,e)]||[]).find(id=>!used.has(id));
   if(match){used.add(match);skipped++;return}
   byId.add(e.id);add.push(e)});
- change(`Imported ${add.length}${wfound.length?' entries and '+wfound.length+' weigh-ins':''}, skipped ${skipped}`,()=>{S.log.push(...add);S.weights.push(...wfound);if(goal)setGoal(goal,goalOn(iso(new Date())).p,iso(new Date()))});
+ change(`Imported ${add.length}${wfound.length?' entries and '+wfound.length+' weigh-ins':''}, skipped ${skipped}`,()=>{S.log.push(...add);S.weights.push(...wfound);if(goal)setGoal(goal,goalOn(iso(new Date())).p,iso(new Date()),goalOn(iso(new Date())).bulk)});
 }
 function importText(t){
- if(t.trim().startsWith('{')){const d=JSON.parse(t);if(!Array.isArray(d.foods)||!Array.isArray(d.log)||!Array.isArray(d.meals))throw 0;norm(d);d.goals=d.goals.filter(g=>g.from).map(g=>({id:g.from,from:g.from,kcal:Math.round(num(g.kcal))||2000,p:Math.round(num(g.p))}));d.weights=d.weights.filter(w=>w.date&&num(w.kg)).map(w=>({id:w.date,date:w.date,kg:num(w.kg)}));
+ if(t.trim().startsWith('{')){const d=JSON.parse(t);if(!Array.isArray(d.foods)||!Array.isArray(d.log)||!Array.isArray(d.meals))throw 0;norm(d);d.goals=d.goals.filter(g=>g.from).map(g=>({id:g.from,from:g.from,kcal:Math.round(num(g.kcal))||2000,p:Math.round(num(g.p)),...(g.bulk?{bulk:true}:{})}));d.weights=d.weights.filter(w=>w.date&&num(w.kg)).map(w=>({id:w.date,date:w.date,kg:num(w.kg)}));
   d.foods.concat(d.log).forEach(x=>M.forEach(m=>x[m]=num(x[m])));d.meals.forEach(m=>m.items.forEach(i=>{if(i.fid)i.amt=num(i.amt);else M.forEach(k=>i[k]=num(i[k]))}));d.log.forEach(e=>e.amt=num(e.amt));d.foods.forEach(f=>f.grams=num(f.grams));return change('Backup restored',()=>S=d)}
  const [h,...rows]=parseCSV(t),H=h.map(x=>x.trim().toLowerCase());
  if(H.includes('settingkey')&&H.includes('type'))return importSimple(H,rows);
@@ -373,7 +382,7 @@ Object.assign(A,{
  goals:()=>{ui={v:'goals'};sheet()},
  gadd:()=>{const d=$('#gfrom').value,k=Math.round(num($('#gk').value)),p=Math.round(num($('#gp').value));
   if(!/^\d{4}-\d\d-\d\d$/.test(d)||d<=BEGIN||!k)return toast('Pick a date and enter the kcal goal');
-  change('Goal from '+dfmt(d,1)+': '+k+' kcal',()=>{S.goals=S.goals.filter(g=>g.id!==d).concat({id:d,from:d,kcal:k,p})});sheet()},
+  const bulk=$('#gb').value==='bulk';change('Goal from '+dfmt(d,1)+': '+k+' kcal',()=>{S.goals=S.goals.filter(g=>g.id!==d).concat({id:d,from:d,kcal:k,p,...(bulk?{bulk:true}:{})})});sheet()},
  gdel:v=>{if(S.goals.length>1)change('Removed that goal period',()=>{S.goals=S.goals.filter(g=>g.id!==v)});sheet()},
  wrange:v=>{wr=+v;render()},
  wsave:()=>{const k=Math.round(num($('#wkg').value)*10)/10,d=$('#wdate').value||iso(new Date());
@@ -391,12 +400,12 @@ document.addEventListener('input',e=>{const t=e.target;if(!ui)return;
  if(t.classList.contains('ci')){ui.items[t.dataset.n][t.dataset.k]=t.value;preview()}
  if(t.classList.contains('ia')){ui.items[t.dataset.n].amt=t.value;preview()}});
 document.addEventListener('change',async e=>{const t=e.target;
- if(t.id==='goal'||t.id==='pgoal'){const k=Math.round(num($('#goal').value)),p=Math.round(num($('#pgoal').value));
-  if(!k)toast('Enter a daily kcal goal');else if(setGoal(k,p,iso(new Date())))save();render()}
+ if(t.id==='goal'||t.id==='pgoal'||t.id==='gtype'){const k=Math.round(num($('#goal').value)),p=Math.round(num($('#pgoal').value));
+  if(!k)toast('Enter a daily kcal goal');else if(setGoal(k,p,iso(new Date()),$('#gtype').value==='bulk'))save();render()}
  if(t.id==='wdate'){const w=S.weights.find(x=>x.date===t.value);$('#wkg').value=w?kg(w.kg):''}
  if(ui?.v==='goals'&&t.closest('.gh')){const row=t.closest('.gh'),g=S.goals.find(x=>x.id===row.dataset.id),de=row.querySelector('.gd'),
    d=de&&!de.disabled&&/^\d{4}-\d\d-\d\d$/.test(de.value)?de.value:g.from,k=Math.round(num(row.querySelector('.gk').value)),p=Math.round(num(row.querySelector('.gp').value));
-  if(k){S.goals=S.goals.filter(x=>x.id!==g.id&&x.id!==d).concat({id:d,from:d,kcal:k,p});save();render()}
+  if(k){const bulk=row.querySelector('.gb').value==='bulk';S.goals=S.goals.filter(x=>x.id!==g.id&&x.id!==d).concat({id:d,from:d,kcal:k,p,...(bulk?{bulk:true}:{})});save();render()}
   sheet()}
  if(t.id==='slot')ui.slot=t.value;
  if(t.id==='from'){ui.from=t.value;ui.skip=[];sheet()}

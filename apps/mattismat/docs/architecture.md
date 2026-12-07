@@ -28,7 +28,7 @@ Second half of `app.js`: sync and accounts. It wraps `save` and `render`. The ac
 ## Data model
 
 ```text
-{ goals:   [{id, from: "YYYY-MM-DD", kcal, p}],   // periods; id = from; a day uses the latest period with from <= day, the earliest one if none; "1970-01-01" is the start
+{ goals:   [{id, from: "YYYY-MM-DD", kcal, p, bulk?}],   // periods; id = from; bulk: true = reach at least, absent = stay under; a day uses the latest period with from <= day, the earliest one if none; "1970-01-01" is the start
   weights: [{id, date: "YYYY-MM-DD", kg}],          // id = date, one per date
   foods: [{id, fav?, name, basis: "100g"|"100ml"|"unit", unit, grams, kcal, p, c, f}],   // "Ingredients" in the UI; grams = g or ml in one unit
   meals: [{id, fav?, name, items: [ {fid, amt, mode: "g"|"ml"|"unit"} | {name, kcal, p, c, f} ]}],

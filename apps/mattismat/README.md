@@ -6,7 +6,8 @@ A small self-hosted calorie and macro tracker, built mainly for the phone. *Mat*
 
 - Daily calorie goal and protein goal, with carbs and fat totals. The goal is shown on the summary ("Goal 2000 kcal") and in a hover tip on each calendar day.
 - **Goals are periods.** Changing the goal in Settings starts a new period today; earlier days keep the goal they had, so their green and red borders do not change. **Settings, Goals, History** adds a period for a goal you had in the past (or a future one) and lets you correct or remove periods. For example, 2400 kcal until a date and 2000 since: set "The start" to 2400, then add 2000 from that date.
-- Week and month views: green border at or under that day's goal, red over.
+- **Goal type** (Settings, Goals): *Stay under* (cutting) is green at or under the goal and red over it. *Reach at least* (bulking) is the opposite: red below the goal, green at or above it, and the summary reads "kcal to go". The type belongs to the goal period, so switching later never recolours earlier days.
+- Week and month views: a coloured border on each logged day, by that day's goal and goal type.
 - **Weight tab**: log your weight (kg) on any date, see the current weight, the change over 7 and 30 days and since the first weigh-in, and a trend graph (1 month, 3 months, 1 year, all) with a hover or touch tip. One weigh-in per date; tap one in the history to change it.
 - Log into Breakfast, Lunch, Dinner or Snacks on any day.
 - **Favourites**: star a meal or ingredient to list it first when adding food.

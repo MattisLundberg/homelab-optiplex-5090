@@ -2,6 +2,12 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-07 – MattisMat 2.2.0: bulking goal type and tab icons
+
+- **Goal type** in Settings, Goals: *Stay under (cutting)* or *Reach at least (bulking)*. For bulking, days below the goal are red and days at or above it are green, and the summary says "kcal to go" and "Goal at least N kcal". The type is stored in the goal period (`bulk`), is set from today, and can be set per period in the goal history, so earlier days keep their colours.
+- The bottom tab bar uses icons on narrow screens (up to 560 px); only the open tab shows its name. Computer screens keep the words.
+- The calendar day classes are now `met` and `missed` instead of `under` and `above`.
+
 ## 2026-12-07 – MattisMat 2.1.0: goals for the past, phone date field
 
 - **Settings, Goals, History** now has **Add a goal period**: pick a start date (past or future), kcal and protein. Use it for a goal you had before, for example 2400 kcal until a date and 2000 since: set the oldest period ("The start") to 2400 and add 2000 from that date.

@@ -270,18 +270,28 @@ def run(url, manage_users):
             S.log.push({id:'gp1',date:'2026-02-01',slot:'Lunch',name:'x',detail:'',kcal:1900,p:0,c:0,f:0},{id:'gp2',date:iso(new Date()),slot:'Lunch',name:'y',detail:'',kcal:1900,p:0,c:0,f:0}); save(); render()""")
         a.click("nav [data-v=Settings]"); a.fill("#goal", "1800"); a.dispatch_event("#goal", "change")
         assert a.evaluate("S.goals.length") == 2 and a.evaluate("goalOn('2026-02-01').kcal") == 2000 and a.evaluate("goalOn(iso(new Date())).kcal") == 1800
-        assert "under" in a.evaluate("cell('2026-02-01', false)") and "above" in a.evaluate("cell(iso(new Date()), false)")
+        assert 'class="met ' in a.evaluate("cell('2026-02-01', false)") and 'class="missed ' in a.evaluate("cell(iso(new Date()), false)")
         a.fill("#goal", "1800"); a.dispatch_event("#goal", "change"); assert a.evaluate("S.goals.length") == 2   # same value: no new period
         a.fill("#goal", "1700"); a.dispatch_event("#goal", "change"); assert a.evaluate("S.goals.length") == 2   # same day: replaced
         a.click("[data-a=goals]"); a.locator(".gh").first.locator(".gd").fill("2026-01-15"); a.locator(".gh").first.locator(".gd").dispatch_event("change")
-        assert a.evaluate("goalOn('2026-02-01').kcal") == 1700 and "above" in a.evaluate("cell('2026-02-01', false)")  # a back-dated period changes that day on purpose
+        assert a.evaluate("goalOn('2026-02-01').kcal") == 1700 and 'class="missed ' in a.evaluate("cell('2026-02-01', false)")  # a back-dated period changes that day on purpose
         a.fill("#gfrom", "2026-02-10"); a.fill("#gk", "2400"); a.click("[data-a=gadd]")      # a goal for the past, added from the history sheet
         assert a.evaluate("goalOn('2026-02-01').kcal") == 1700 and a.evaluate("goalOn('2026-02-10').kcal") == 2400 and a.evaluate("S.goals.length") == 3
         a.click("[data-a=close]"); a.click("nav [data-v=Today]")
         assert "Goal 2400 kcal" in a.inner_text("#app")  # the newest period applies today
+        # bulking: the goal is a minimum, so days below it are red and days at or above it are green, from today on only
+        a.click("nav [data-v=Settings]"); a.select_option("#gtype", "bulk"); a.click("nav [data-v=Today]")
+        assert a.evaluate("goalOn(iso(new Date())).bulk") is True and not a.evaluate("!!goalOn('2026-02-10').bulk")
+        assert 'class="missed ' in a.evaluate("cell(iso(new Date()), false)") and 'class="missed ' in a.evaluate("cell('2026-02-01', false)")   # 1900 kcal is below 2400; the past day is still judged as cutting (1900 over 1700)
+        assert "Goal at least 2400 kcal" in a.inner_text("#app") and "to go" in a.inner_text("#app")
+        a.evaluate("S.log.push({id:'gp3',date:iso(new Date()),slot:'Dinner',name:'z',detail:'',kcal:600,p:0,c:0,f:0}); save(); render()")
+        assert 'class="met ' in a.evaluate("cell(iso(new Date()), false)") and "above goal" in a.inner_text("#app")   # 2500 kcal reaches 2400
+        a.evaluate("S.log = S.log.filter(e => e.id !== 'gp3'); save(); render()")
 
         # weight tab
         a.set_viewport_size({"width": 390, "height": 844}); a.click("nav [data-v=Weight]")
+        assert a.is_visible("nav button.on span") and a.locator("nav button:not(.on) span:visible").count() == 0 and a.locator("nav svg:visible").count() == 5   # icons only, except the open tab
+        assert a.evaluate("document.documentElement.scrollWidth <= innerWidth")
         box = a.locator("#wdate").bounding_box(); card = a.locator("#wdate").locator("xpath=ancestor::div[contains(@class,'card')]").bounding_box()
         assert box["x"] + box["width"] <= card["x"] + card["width"] - 8, (box, card)     # nothing sticks out of the card on a phone
         a.set_viewport_size({"width": 1280, "height": 800})
@@ -301,7 +311,7 @@ def run(url, manage_users):
         a.set_viewport_size({"width": 1280, "height": 800})
         a.evaluate("document.activeElement.blur()"); a.wait_for_timeout(1500)   # sync waits while a field has focus
         remote = a.evaluate("fetch('api/data').then(r => r.json())")["data"]
-        assert sorted(w["kg"] for w in remote["weights"]) == [82.4, 83.1] and len(remote["goals"]) == 3, remote   # synced
+        assert sorted(w["kg"] for w in remote["weights"]) == [82.4, 83.1] and len(remote["goals"]) == 4, remote   # synced
         csv = a.evaluate("simpleCSV()")
         assert any(l.startswith("weight,") and l.endswith(",83.1,,") for l in csv.split("\n"))
         a.evaluate("t => importText(t)", "type,id,date,title,calories,protein,carbohydrates,fat,weight,settingKey,settingValue\nweight,CFCED9A5-F9EE-474B-93FB-43E1DC28154B,2026-09-25T22:00:00Z,,,,,,80.7,,\n")

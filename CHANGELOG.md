@@ -2,6 +2,11 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-07 – MattisMat 1.1.0: Today on one page
+
+- On computer screens the Today tab is one page with no scroll bar: summary and week on the left, the four meals in a 2×2 grid on the right, and the add button and tabs in one slim bar at the bottom. A meal with many entries scrolls inside its own card. Phones are unchanged.
+- The version in Settings has its own line with more room.
+
 ## 2026-12-07 – MattisMat 1.0.0: settings layout and version
 
 - Settings stays in one column like on the phone. On short desktop windows the cards are slightly tighter, so it fits a 13-inch laptop without a scroll bar (checked at 1280×600, 1536×730 and 1920×950). Less empty space is reserved at the bottom of Settings, Meals and Ingredients.

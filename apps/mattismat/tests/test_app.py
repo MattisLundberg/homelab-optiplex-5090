@@ -257,6 +257,11 @@ def run(url, manage_users):
         for w, h in ((1280, 600), (1536, 730), (1920, 950)):      # no scroll bar on laptop screens
             a.set_viewport_size({"width": w, "height": h})
             assert a.evaluate("document.documentElement.scrollHeight <= innerHeight"), (w, h)
+        a.click("nav [data-v=Today]")
+        for w, h in ((1280, 600), (1536, 730), (1920, 855)):      # Today is one page on computer screens
+            a.set_viewport_size({"width": w, "height": h})
+            assert a.evaluate("document.documentElement.scrollHeight <= innerHeight"), ("today", w, h)
+        a.click("nav [data-v=Settings]")
         a.set_viewport_size({"width": 1280, "height": 800})
         with a.expect_download() as download:
             a.click("[data-a=json]")

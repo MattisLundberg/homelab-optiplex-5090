@@ -1,5 +1,5 @@
 /* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
-const VERSION='1.0.0',UPDATED='2026-12-07';
+const VERSION='1.1.0',UPDATED='2026-12-07';
 /* each account has its own storage on this device */
 const USER=(()=>{try{return localStorage.getItem('mattismat.user')}catch(e){return null}})();
 const KEY='mattismat.v1.'+(USER||'nobody'), SLOTS=['Breakfast','Lunch','Dinner','Snacks'], M=['kcal','p','c','f'];
@@ -75,8 +75,8 @@ function render(){
  <div class="mut">${Math.round(t.kcal)} eaten of ${S.goal}</div>
  <div class="macros"><div><b style="color:var(--p)">${r(t.p)} g</b><span class="mut">Protein${S.pgoal?' / '+S.pgoal:''}</span></div><div><b style="color:var(--c)">${r(t.c)} g</b><span class="mut">Carbs</span></div><div><b style="color:var(--f)">${r(t.f)} g</b><span class="mut">Fat</span></div></div></div>
  </div><div class="log">${SLOTS.map(s=>{const es=today.filter(e=>e.slot===s);
-  return `<div class="card"><div class="row between"><h3>${s}</h3><span class="mut">${Math.round(sum(es).kcal)} kcal</span></div>
-  <div>${es.map(e=>`<div class="ent"><button class="item" data-a="entry" data-v="${esc(e.id)}"><span>${esc(e.name)}<small>${esc(e.detail)} · ${line(e)}</small></span><b>${Math.round(e.kcal)}</b></button><button class="x" data-a="quickdel" data-v="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">×</button></div>`).join('')}</div>
+  return `<div class="card slot"><div class="row between"><h3>${s}</h3><span class="mut">${Math.round(sum(es).kcal)} kcal</span></div>
+  <div class="ents">${es.map(e=>`<div class="ent"><button class="item" data-a="entry" data-v="${esc(e.id)}"><span>${esc(e.name)}<small>${esc(e.detail)} · ${line(e)}</small></span><b>${Math.round(e.kcal)}</b></button><button class="x" data-a="quickdel" data-v="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">×</button></div>`).join('')}</div>
   <div class="row"><button data-a="open" data-v="${s}">Add</button>${hasPrev?`<button data-a="copyprev" data-v="${s}">Copy previous</button>`:''}</div></div>`}).join('')}</div>`;
  views.Meals=`<h2>Meals</h2>${saved('Saved meals',favFirst(S.meals).map(m=>mrow('homemeal',m)),'newmeal','Create a meal','No saved meals yet. Save the things you eat often as meals.')}`;
  views.Ingredients=`<h2>Ingredients</h2>${saved('Saved ingredients',favFirst(S.foods).map(x=>frow('homefood',x)),'newfood','Create an ingredient','No saved ingredients yet.')}`;
@@ -448,6 +448,6 @@ A.logout=async()=>{
 };
 const drawAccount=render;
 render=()=>{drawAccount();
- if(tab==='Settings')$('#app').insertAdjacentHTML('beforeend',`<div class="card"><h3>Account</h3><div>Logged in as <b>${esc(USER)}</b></div><div class="row"><button data-a="pin">Change PIN</button><button data-a="logout">Log out</button></div><div class="mut" id="about">MattisMat version ${VERSION} · updated ${UPDATED}</div></div>`)};
+ if(tab==='Settings')$('#app').insertAdjacentHTML('beforeend',`<div class="card"><h3>Account</h3><div>Logged in as <b>${esc(USER)}</b></div><div class="row"><button data-a="pin">Change PIN</button><button data-a="logout">Log out</button></div><div id="about"><b>MattisMat</b> version ${VERSION}<small>Updated ${UPDATED}</small></div></div>`)};
 if(USER){render();sync()}
 else{showLogin();fetch('api/data',{cache:'no-store'}).then(async r=>{if(r.ok)switchTo((await r.json()).user)}).catch(()=>{})}

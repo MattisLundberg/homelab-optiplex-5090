@@ -2,7 +2,7 @@
 
 | Part | Technology |
 |---|---|
-| App | `index.html`: plain HTML, CSS and JavaScript, no framework, no build step, no external libraries |
+| App | Three files: `index.html` (page skeleton), `style.css` and `app.js`. Plain HTML, CSS and JavaScript, no framework, no build step, no external libraries |
 | Server | `server.py`: Python 3 standard library |
 | Server storage | `data/users/<name>/data.json` |
 | Accounts | `auth.py`, managed with `manage_users.py` |
@@ -10,9 +10,11 @@
 | Process | systemd, listening on 127.0.0.1:8080 |
 | Access | Tailscale Serve (HTTPS) |
 
-## Code map (`index.html`)
+## Code map (`app.js`)
 
-First `<script>`: the app.
+`index.html` holds only the empty page structure (`#app`, `#fab`, `#sheet`, `#toast`, `#login`). `server.py` serves exactly `/`, `/index.html`, `/style.css` and `/app.js`, and the CSP allows scripts only from the same origin (no inline scripts). A new static file must be added to `STATIC` in `server.py`, to `deploy.sh` and to the `Dockerfile`.
+
+First half of `app.js`: the app.
 
 - `seed()` defaults for a new install
 - `render()` the four tabs; `calendar()` week and month views
@@ -21,7 +23,7 @@ First `<script>`: the app.
 - `change(message, fn)` mutate, save, re-render, offer undo
 - `simpleCSV()` / `importSimple()` Simple Calories layout; `importText()` other CSV and JSON backups
 
-Second `<script>`: sync and accounts. It wraps `save` and `render`. The account with `owner: true` (created with `--adopt-existing`) takes over data a device stored before accounts existed.
+Second half of `app.js`: sync and accounts. It wraps `save` and `render`. The account with `owner: true` (created with `--adopt-existing`) takes over data a device stored before accounts existed.
 
 ## Data model
 

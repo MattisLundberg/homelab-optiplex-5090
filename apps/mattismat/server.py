@@ -13,12 +13,17 @@ PORT = int(os.environ.get("PORT", "8080"))
 LOCK = threading.Lock()
 COOKIE = "mm_session"
 MAX_DATA = 5_000_000
+STATIC = {
+    "/index.html": "text/html; charset=utf-8",
+    "/style.css": "text/css; charset=utf-8",
+    "/app.js": "text/javascript; charset=utf-8",
+}
 HEADERS = {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
-    "Content-Security-Policy": "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+    "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
                                "img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
 }
 
@@ -98,8 +103,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlsplit(self.path)
         path = url.path
-        if path in ("/", "/index.html"):
-            return self.reply(200, (ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
+        if path == "/":
+            path = "/index.html"
+        if path in STATIC:  # the app itself: three fixed files, nothing else is ever served from disk
+            return self.reply(200, (ROOT / path[1:]).read_bytes(), STATIC[path])
         if path != "/api/data":
             return self.reply(404)
         session = auth.session_user(self.token())

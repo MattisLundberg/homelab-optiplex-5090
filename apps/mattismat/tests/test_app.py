@@ -12,7 +12,7 @@ CSV = (APP / "tests/fixtures/simplecalories.csv").read_text(encoding="utf-8")
 
 def main():
     with tempfile.TemporaryDirectory() as tmp:
-        for name in ("server.py", "auth.py", "manage_users.py", "index.html"):
+        for name in ("server.py", "auth.py", "manage_users.py", "index.html", "style.css", "app.js"):
             shutil.copy(APP / name, tmp)
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]
@@ -76,9 +76,16 @@ def accounts(url, auth, manage_users):
     assert zput(gzip.compress(json.dumps({"user": "friend", "rev": mine["rev"], "data": empty}).encode()), friend) == 200
     assert zput(gzip.compress(b"0" * 6_000_000), friend) == 400          # too large once unpacked
     assert zput(b"not gzip at all", friend) == 400
-    req = urllib.request.Request(url, headers={"Accept-Encoding": "gzip"})
-    page = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req)
-    assert page.headers["Content-Encoding"] == "gzip" and b"MattisMat" in gzip.decompress(page.read())
+    plain = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    page = plain.open(url)
+    assert b"app.js" in page.read() and page.headers["Content-Type"].startswith("text/html")
+    css = plain.open(url + "style.css"); assert css.headers["Content-Type"].startswith("text/css")
+    script = plain.open(urllib.request.Request(url + "app.js", headers={"Accept-Encoding": "gzip"}))
+    assert script.headers["Content-Type"].startswith("text/javascript")
+    assert script.headers["Content-Encoding"] == "gzip" and b"mattismat.user" in gzip.decompress(script.read())
+    assert "script-src 'self';" in script.headers["Content-Security-Policy"]
+    for other in ("server.py", "auth.py", "data/users.json", "../server.py"):   # only the app files are served
+        assert call(url, other)[0] == 404, other
     mine = call(url, "api/data", cookie=friend)[1]
     assert call(url, "api/logout", {}, "POST", friend)[0] == 200 and call(url, "api/data", cookie=friend)[0] == 401
     # a new PIN ends sessions

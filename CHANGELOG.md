@@ -2,6 +2,10 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-07 – MattisMat split into three files
+
+- `index.html` is now only the page structure; the styles are in `style.css` and the code in `app.js`. No behaviour change. The server serves the three files, scripts are no longer allowed inline by the CSP, and `deploy.sh`, the Dockerfile and the tests copy all three.
+
 ## 2026-12-06 – MattisMat favourites, meal servings and Copy previous
 
 - Saved meal entries can be edited: change the number of servings later.

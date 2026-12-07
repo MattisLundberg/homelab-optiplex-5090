@@ -18,10 +18,10 @@ Read `README.md` and `docs/architecture.md` first; `docs/operations.md` covers r
 - Standard library only on the server unless the owner agrees otherwise. No build step.
 - Escape all user and imported text with `esc()`.
 - Every data endpoint requires a session; the user comes from the session only. See `docs/security.md`.
-- Keep security headers, lockouts and tests intact. Never log PINs, and only log names that passed `auth.NAME`. The CSP forbids external resources and eval.
+- Keep security headers, lockouts and tests intact. Never log PINs, and only log names that passed `auth.NAME`. The CSP forbids external resources, inline scripts and eval.
 - Update the root `CHANGELOG.md` and these docs with each change.
 - Run `python3 tests/test_app.py` before handing over.
 
 ## Possible next steps
 
-Docker switch-over; splitting and formatting `index.html` (it is compact and dense); weight tracking; goals stored per day; service worker for offline loading; splitting the log by month when the data passes about 2 MB (see docs/architecture.md).
+Docker switch-over; formatting `app.js` (it is compact and dense); weight tracking; goals stored per day; service worker for offline loading; splitting the log by month when the data passes about 2 MB (see docs/architecture.md).

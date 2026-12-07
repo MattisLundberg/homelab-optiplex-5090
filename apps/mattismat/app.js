@@ -1,3 +1,5 @@
+/* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
+const VERSION='1.0.0',UPDATED='2026-12-07';
 /* each account has its own storage on this device */
 const USER=(()=>{try{return localStorage.getItem('mattismat.user')}catch(e){return null}})();
 const KEY='mattismat.v1.'+(USER||'nobody'), SLOTS=['Breakfast','Lunch','Dinner','Snacks'], M=['kcal','p','c','f'];
@@ -82,7 +84,8 @@ function render(){
  <div class="card"><h3>Goals</h3><div class="grid"><label>Daily kcal<input id="goal" inputmode="numeric" value="${S.goal}"></label><label>Protein g<input id="pgoal" inputmode="numeric" value="${S.pgoal||''}"></label></div></div>
  <div class="card"><h3>Your data</h3><div class="mut">Stored only in this browser. Export a backup now and then.</div>
  <div class="row"><button data-a="csv">Export for Simple Calories</button><button data-a="json">Back up everything</button></div>
- <label>Import a CSV or backup file<input id="file" type="file" accept=".csv,.json,text/csv,application/json"></label><textarea id="out" hidden rows="6" style="width:100%"></textarea></div>`;
+ <label>Import a CSV or backup file<input id="file" type="file" accept=".csv,.json,text/csv,application/json"></label><textarea id="out" hidden rows="6" style="width:100%"></textarea></div>
+ <div class="card" id="about"><h3>About</h3><div><b>MattisMat</b> version ${VERSION}</div><div class="mut">Updated ${UPDATED}</div></div>`;
  $('#app').className=tab.toLowerCase();$('#app').innerHTML=views[tab];$('#addbtn').hidden=tab!=='Today';$('#addbtn').textContent='Add meal to '+dayName();
  $('nav').innerHTML=Object.keys(views).map(v=>`<button data-a="tab" data-v="${v}" ${v===tab?'class="on" aria-current="page"':''}>${v}</button>`).join('');
 }

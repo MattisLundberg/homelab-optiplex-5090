@@ -19,7 +19,7 @@ Read `README.md` and `docs/architecture.md` first; `docs/operations.md` covers r
 - Escape all user and imported text with `esc()`.
 - Every data endpoint requires a session; the user comes from the session only. See `docs/security.md`.
 - Keep security headers, lockouts and tests intact. Never log PINs, and only log names that passed `auth.NAME`. The CSP forbids external resources, inline scripts and eval.
-- Update the root `CHANGELOG.md` and these docs with each change.
+- Update the root `CHANGELOG.md` and these docs with each change, and bump `VERSION` and `UPDATED` at the top of `app.js` (shown in Settings).
 - Run `python3 tests/test_app.py` before handing over.
 
 ## Possible next steps

@@ -2,6 +2,11 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-07 – MattisMat 1.0.0: settings layout and version
+
+- Settings uses two columns on wide screens and fits a 13-inch laptop without a scroll bar (checked at 1280×600, 1536×730 and 1920×950). Phones keep one column.
+- Settings shows the app version. `VERSION` and `UPDATED` are at the top of `app.js`; bump them with each change.
+
 ## 2026-12-07 – MattisMat split into three files
 
 - `index.html` is now only the page structure; the styles are in `style.css` and the code in `app.js`. No behaviour change. The server serves the three files, scripts are no longer allowed inline by the CSP, and `deploy.sh`, the Dockerfile and the tests copy all three.

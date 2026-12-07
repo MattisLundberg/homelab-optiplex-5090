@@ -41,7 +41,14 @@ nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;max-width
 #toast button{background:var(--bg);color:var(--fg)}
 .side,.log{display:flex;flex-direction:column;gap:14px;min-width:0}
 /* computer screens: summary beside the meal log, wider pages elsewhere */
+#app:not(.today){padding-bottom:96px}
 @media (min-width:820px){
+ #app.settings{max-width:900px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;align-items:start}
+ #app.settings>h2{grid-column:1/-1;margin:0}
+ #app.settings>.card:nth-child(2){grid-column:1;grid-row:2}
+ #app.settings>.card:nth-child(3){grid-column:2;grid-row:2/span 2}
+ #app.settings>#about{grid-column:2;grid-row:4}
+ #app.settings>.card:last-child:not(#about){grid-column:1;grid-row:3}
  #app{max-width:760px}
  #app.today{max-width:1040px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px;align-items:start}
  #app.today>.over{grid-column:1/-1}

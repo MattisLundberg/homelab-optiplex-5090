@@ -253,6 +253,11 @@ def run(url, manage_users):
         a.reload(); a.fill("#lpin", "4826"); a.click("#loginform button"); a.wait_for_selector("#addbtn")
         # download still works under the security headers
         a.click("nav [data-v=Settings]")
+        assert "version 1." in a.inner_text("#about")
+        for w, h in ((1280, 600), (1536, 730), (1920, 950)):      # no scroll bar on laptop screens
+            a.set_viewport_size({"width": w, "height": h})
+            assert a.evaluate("document.documentElement.scrollHeight <= innerHeight"), (w, h)
+        a.set_viewport_size({"width": 1280, "height": 800})
         with a.expect_download() as download:
             a.click("[data-a=json]")
         assert download.value.suggested_filename == "mattismat-backup.json"

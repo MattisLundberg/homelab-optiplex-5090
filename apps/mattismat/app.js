@@ -84,8 +84,7 @@ function render(){
  <div class="card"><h3>Goals</h3><div class="grid"><label>Daily kcal<input id="goal" inputmode="numeric" value="${S.goal}"></label><label>Protein g<input id="pgoal" inputmode="numeric" value="${S.pgoal||''}"></label></div></div>
  <div class="card"><h3>Your data</h3><div class="mut">Stored only in this browser. Export a backup now and then.</div>
  <div class="row"><button data-a="csv">Export for Simple Calories</button><button data-a="json">Back up everything</button></div>
- <label>Import a CSV or backup file<input id="file" type="file" accept=".csv,.json,text/csv,application/json"></label><textarea id="out" hidden rows="6" style="width:100%"></textarea></div>
- <div class="card" id="about"><h3>About</h3><div><b>MattisMat</b> version ${VERSION}</div><div class="mut">Updated ${UPDATED}</div></div>`;
+ <label>Import a CSV or backup file<input id="file" type="file" accept=".csv,.json,text/csv,application/json"></label><textarea id="out" hidden rows="6" style="width:100%"></textarea></div>`;
  $('#app').className=tab.toLowerCase();$('#app').innerHTML=views[tab];$('#addbtn').hidden=tab!=='Today';$('#addbtn').textContent='Add meal to '+dayName();
  $('nav').innerHTML=Object.keys(views).map(v=>`<button data-a="tab" data-v="${v}" ${v===tab?'class="on" aria-current="page"':''}>${v}</button>`).join('');
 }
@@ -449,6 +448,6 @@ A.logout=async()=>{
 };
 const drawAccount=render;
 render=()=>{drawAccount();
- if(tab==='Settings')$('#app').insertAdjacentHTML('beforeend',`<div class="card"><h3>Account</h3><div>Logged in as <b>${esc(USER)}</b></div><div class="row"><button data-a="pin">Change PIN</button><button data-a="logout">Log out</button></div></div>`)};
+ if(tab==='Settings')$('#app').insertAdjacentHTML('beforeend',`<div class="card"><h3>Account</h3><div>Logged in as <b>${esc(USER)}</b></div><div class="row"><button data-a="pin">Change PIN</button><button data-a="logout">Log out</button></div><div class="mut" id="about">MattisMat version ${VERSION} · updated ${UPDATED}</div></div>`)};
 if(USER){render();sync()}
 else{showLogin();fetch('api/data',{cache:'no-store'}).then(async r=>{if(r.ok)switchTo((await r.json()).user)}).catch(()=>{})}

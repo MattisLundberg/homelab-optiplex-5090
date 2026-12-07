@@ -4,8 +4,8 @@ Significant changes to the homelab and its apps, newest first.
 
 ## 2026-12-07 – MattisMat 1.0.0: settings layout and version
 
-- Settings uses two columns on wide screens and fits a 13-inch laptop without a scroll bar (checked at 1280×600, 1536×730 and 1920×950). Phones keep one column.
-- Settings shows the app version. `VERSION` and `UPDATED` are at the top of `app.js`; bump them with each change.
+- Settings stays in one column like on the phone. On short desktop windows the cards are slightly tighter, so it fits a 13-inch laptop without a scroll bar (checked at 1280×600, 1536×730 and 1920×950). Less empty space is reserved at the bottom of Settings, Meals and Ingredients.
+- Settings shows the app version at the bottom of the Account card. `VERSION` and `UPDATED` are at the top of `app.js`; bump them with each change.
 
 ## 2026-12-07 – MattisMat split into three files
 

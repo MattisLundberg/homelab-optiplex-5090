@@ -6,7 +6,7 @@
 :root[data-theme="dark"]{--bg:#0e1722;--card:#172433;--fg:#e6f1fb;--mut:#95abc0;--line:#2a3d52;--ok:#5fd08f;--acc:#7cc6f5;--on:#06131f;--over:#ff8a73;--p:#aea3ff;--c:#e8b458;--f:#e193c6;color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font:16px/1.4 var(--body);font-variant-numeric:tabular-nums}
-main{max-width:520px;margin:auto;padding-block:16px 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+main{max-width:520px;margin:auto;padding-block:16px calc(var(--bar,68px + env(safe-area-inset-bottom,0px)) + 16px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
 h1,h2,h3{font-family:var(--disp);margin:0}h2{font-size:20px}h3{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
 button,input,select{font:inherit;color:inherit}
 button{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 13px;cursor:pointer;min-height:42px}
@@ -37,11 +37,11 @@ button.x{flex:none;width:44px;height:44px;padding:0;border:0;background:none;col
 nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;max-width:488px;margin:auto}nav button{background:none;border-color:transparent;padding:10px 0;color:var(--mut);white-space:nowrap;font-size:clamp(11px,3vw,15px);letter-spacing:-.01em}
 .stepper{display:flex;align-items:center;gap:10px}.stepper b{flex:1;text-align:center;font-size:22px;font-variant-numeric:tabular-nums}.stepper button{width:56px;height:48px;font-size:26px;line-height:1;padding:0;flex:none}.chips{display:flex;gap:6px}.chips button{flex:1;padding:6px 0;min-height:36px}.lab{font-size:13px;color:var(--mut)}nav button.on{background:var(--card)}
 #sheet{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:5}
-#toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:488px;margin:auto;background:var(--fg);color:var(--bg);border-radius:12px;padding:8px 8px 8px 14px;z-index:9;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(var(--bar,68px + env(safe-area-inset-bottom,0px)) + 16px);max-width:488px;margin:auto;background:var(--fg);color:var(--bg);border-radius:12px;padding:8px 8px 8px 14px;z-index:9;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #toast button{background:var(--bg);color:var(--fg)}
 .side,.log{display:flex;flex-direction:column;gap:14px;min-width:0}
 /* computer screens: summary beside the meal log, wider pages elsewhere */
-#app:not(.today){padding-bottom:84px}
+#app:not(.today){padding-bottom:calc(var(--bar,68px + env(safe-area-inset-bottom,0px)) + 16px)}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;min-height:46px;text-align:left}
 input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}input[type=date]::-webkit-datetime-edit{padding:0}
 .grid>label,.grid3>label{min-width:0}

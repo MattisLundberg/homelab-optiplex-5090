@@ -2,6 +2,10 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-08 – MattisMat 2.2.1: bottom tab bar no longer covers the end of a page
+
+- On a phone, the last part of Settings, Meals and the other tabs was hidden behind the fixed tab bar until you kept pulling the page up. The page now reserves exactly the height of the bar, including the iPhone home-indicator area, which the old fixed 84 px did not. The same height positions the undo toast above the bar. The bar height is measured in `app.js` and exposed to `style.css` as `--bar`; computer layouts are unchanged.
+
 ## 2026-12-07 – MattisMat 2.2.0: bulking goal type and tab icons
 
 - **Goal type** in Settings, Goals: *Stay under (cutting)* or *Reach at least (bulking)*. For bulking, days below the goal are red and days at or above it are green, and the summary says "kcal to go" and "Goal at least N kcal". The type is stored in the goal period (`bulk`), is set from today, and can be set per period in the goal history, so earlier days keep their colours.

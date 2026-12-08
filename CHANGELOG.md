@@ -2,6 +2,10 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-08 – MattisMat 2.2.2: tab bar clearance made robust
+
+- The measured bar height is now also re-measured when only the bar's padding changes (the iPhone home-indicator inset), and the CSS fallback used before the first measurement was invalid (`var(--bar,68px + env(...))` needs `calc()`), which would have dropped the bottom padding to zero. The tests now fake a taller bar and check that the end of every long page clears it.
+
 ## 2026-12-08 – MattisMat 2.2.1: bottom tab bar no longer covers the end of a page
 
 - On a phone, the last part of Settings, Meals and the other tabs was hidden behind the fixed tab bar until you kept pulling the page up. The page now reserves exactly the height of the bar, including the iPhone home-indicator area, which the old fixed 84 px did not. The same height positions the undo toast above the bar. The bar height is measured in `app.js` and exposed to `style.css` as `--bar`; computer layouts are unchanged.

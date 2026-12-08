@@ -290,6 +290,14 @@ def run(url, manage_users):
 
         # weight tab
         a.set_viewport_size({"width": 390, "height": 844}); a.click("nav [data-v=Weight]")
+        a.add_style_tag(content="#fab{padding-bottom:46px!important}")      # pretend to be an iPhone: the home-indicator inset makes the bar taller
+        for tab in ("Weight", "Settings", "Meals", "Ingredients"):                # the end of every long page must clear the fixed bar
+            a.click(f"nav [data-v={tab}]"); a.evaluate("window.scrollTo(0, document.body.scrollHeight)"); a.wait_for_timeout(150)
+            end = a.evaluate("(() => { const c = [...document.querySelectorAll('#app > *')].pop().getBoundingClientRect().bottom; return c })()")
+            assert end <= a.evaluate("document.querySelector('#fab').getBoundingClientRect().top") - 8, (tab, end)
+        a.evaluate("document.documentElement.style.removeProperty('--bar')")      # even without the measured height there is a valid fallback
+        assert a.evaluate("parseFloat(getComputedStyle(document.querySelector('#app')).paddingBottom)") >= 80
+        a.click("nav [data-v=Weight]")
         assert a.is_visible("nav button.on span") and a.locator("nav button:not(.on) span:visible").count() == 0 and a.locator("nav svg:visible").count() == 5   # icons only, except the open tab
         assert a.evaluate("document.documentElement.scrollWidth <= innerWidth")
         box = a.locator("#wdate").bounding_box(); card = a.locator("#wdate").locator("xpath=ancestor::div[contains(@class,'card')]").bounding_box()

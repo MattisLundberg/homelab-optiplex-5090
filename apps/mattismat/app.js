@@ -1,11 +1,11 @@
 /* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
-const VERSION='2.2.1',UPDATED='2026-12-08';
+const VERSION='2.2.2',UPDATED='2026-12-08';
 /* each account has its own storage on this device */
 const USER=(()=>{try{return localStorage.getItem('mattismat.user')}catch(e){return null}})();
 const KEY='mattismat.v1.'+(USER||'nobody'), SLOTS=['Breakfast','Lunch','Dinner','Snacks'], M=['kcal','p','c','f'];
 const $=s=>document.querySelector(s);
 /* the tab bar is fixed, so the page keeps a bottom padding equal to its real height (it grows with the iPhone home-indicator inset); style.css reads --bar */
-{const bar=$('#fab'),set=()=>{if(!bar.hidden&&bar.offsetHeight)document.documentElement.style.setProperty('--bar',bar.offsetHeight+'px')};set();if(window.ResizeObserver)new ResizeObserver(set).observe(bar);addEventListener('resize',set)}
+{const bar=$('#fab'),set=()=>{if(!bar.hidden&&bar.offsetHeight)document.documentElement.style.setProperty('--bar',bar.offsetHeight+'px')};set();if(window.ResizeObserver)new ResizeObserver(set).observe(bar,{box:'border-box'});addEventListener('resize',set)}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Math.random().toString(36).slice(2,10);
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');

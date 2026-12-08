@@ -1,5 +1,5 @@
 /* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
-const VERSION='2.2.2',UPDATED='2026-12-08';
+const VERSION='2.3.0',UPDATED='2026-12-08';
 /* each account has its own storage on this device */
 const USER=(()=>{try{return localStorage.getItem('mattismat.user')}catch(e){return null}})();
 const KEY='mattismat.v1.'+(USER||'nobody'), SLOTS=['Breakfast','Lunch','Dinner','Snacks'], M=['kcal','p','c','f'];
@@ -547,3 +547,5 @@ render=()=>{drawAccount();
  if(tab==='Settings')$('#app').insertAdjacentHTML('beforeend',`<div class="card"><h3>Account</h3><div>Logged in as <b>${esc(USER)}</b></div><div class="row"><button data-a="pin">Change PIN</button><button data-a="logout">Log out</button></div><div id="about"><b>MattisMat</b> version ${VERSION}<small>Updated ${UPDATED}</small></div></div>`)};
 if(USER){render();sync()}
 else{showLogin();fetch('api/data',{cache:'no-store'}).then(async r=>{if(r.ok)switchTo((await r.json()).user)}).catch(()=>{})}
+/* offline start: sw.js keeps the app files on this device (see sw.js) */
+if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});

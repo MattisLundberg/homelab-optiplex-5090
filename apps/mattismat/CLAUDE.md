@@ -24,4 +24,4 @@ Read `README.md` and `docs/architecture.md` first; `docs/operations.md` covers r
 
 ## Possible next steps
 
-Docker switch-over; formatting `app.js` (it is compact and dense); service worker for offline loading; splitting the log by month when the data passes about 2 MB (see docs/architecture.md).
+Docker switch-over; formatting `app.js` (it is compact and dense); splitting the log by month when the data passes about 2 MB (see docs/architecture.md).

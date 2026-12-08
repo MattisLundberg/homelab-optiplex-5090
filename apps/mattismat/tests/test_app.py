@@ -12,7 +12,7 @@ CSV = (APP / "tests/fixtures/simplecalories.csv").read_text(encoding="utf-8")
 
 def main():
     with tempfile.TemporaryDirectory() as tmp:
-        for name in ("server.py", "auth.py", "manage_users.py", "index.html", "style.css", "app.js"):
+        for name in ("server.py", "auth.py", "manage_users.py", "index.html", "style.css", "app.js", "sw.js"):
             shutil.copy(APP / name, tmp)
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]
@@ -139,6 +139,18 @@ def run(url, manage_users):
             page.wait_for_selector("#addbtn"); assert page.evaluate("USER") == name; page.wait_for_timeout(900)
             return page
         a = device()
+        # offline start: after one visit the app files are kept, so a reload with no network still opens the app
+        a.wait_for_function("navigator.serviceWorker.ready.then(() => caches.keys()).then(k => k.length > 0)")
+        a.wait_for_function("caches.open('mattismat-shell').then(c => c.keys()).then(k => k.length === 3)")
+        ctx = a.context; ctx.set_offline(True)
+        a.reload(); a.wait_for_selector("#addbtn")
+        assert a.evaluate("USER") == "owner" and a.is_visible("#app")
+        a.evaluate("S.weights.push({id: '2026-11-01', date: '2026-11-01', kg: 77.5}); save()"); a.wait_for_timeout(500)
+        assert "Cannot reach your server" in a.inner_text("#app")
+        ctx.set_offline(False); a.evaluate("dispatchEvent(new Event('online'))"); a.wait_for_timeout(1500)
+        assert "Cannot reach your server" not in a.inner_text("#app")
+        assert any(w["kg"] == 77.5 for w in call(url, "api/data", cookie=log_in(url, "owner", "4826")[1])[1]["data"]["weights"])
+        a.evaluate("S.weights = S.weights.filter(w => w.id !== '2026-11-01'); save()"); a.wait_for_timeout(900)
         assert a.evaluate("goalOn(iso(new Date())).kcal") == 2100  # adopted data, migrated to goal periods
 
         # Simple Calories import, repeat import and export

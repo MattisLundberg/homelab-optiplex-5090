@@ -17,6 +17,7 @@ STATIC = {
     "/index.html": "text/html; charset=utf-8",
     "/style.css": "text/css; charset=utf-8",
     "/app.js": "text/javascript; charset=utf-8",
+    "/sw.js": "text/javascript; charset=utf-8",
 }
 HEADERS = {
     "Cache-Control": "no-store",
@@ -104,7 +105,7 @@ class Handler(BaseHTTPRequestHandler):
         path = url.path
         if path == "/":
             path = "/index.html"
-        if path in STATIC:  # the app itself: three fixed files, nothing else is ever served from disk
+        if path in STATIC:  # the app itself: four fixed files, nothing else is ever served from disk
             return self.reply(200, (ROOT / path[1:]).read_bytes(), STATIC[path])
         if path != "/api/data":
             return self.reply(404)

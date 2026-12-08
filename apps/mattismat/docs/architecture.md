@@ -61,7 +61,7 @@ The client does a three-way merge per item (last synced copy, local, server), th
 
 Top-level keys other than `foods`, `meals`, `log`, `goals` and `weights` are **dropped by the merge**. Extend `merge()` when adding new data. `server.py` refuses (400) a PUT that lacks any of these five lists, so a page from before version 2.0.0 cannot overwrite goals and weights; reload it.
 
-There is no service worker: an open page works offline and syncs later, but loading the app needs the server.
+`sw.js` is a service worker that keeps `index.html`, `style.css` and `app.js` on the device. It is network first (with a 4 second timeout when a kept copy exists), so a normal visit always gets the newest files; when the server cannot be reached the kept copies start the app, which then works on the local data and syncs when the network returns. It never touches `/api/`. Add any new app file to `FILES` in `sw.js`, to the server's `STATIC`, and to the Dockerfile, `deploy.sh` and the test copy list.
 
 ## Compatibility code
 

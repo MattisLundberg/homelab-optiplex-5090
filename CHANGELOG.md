@@ -2,6 +2,12 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-08 – MattisMat 2.3.0: starts without the server
+
+- The app now opens when the server cannot be reached (no Wi-Fi, server down, Tailscale off). A small service worker, `sw.js`, keeps the three app files on the device. Visits stay network first, so updates still arrive as before; the kept copy is only used when the network fails or takes more than 4 seconds.
+- Offline, the app runs on the data stored on the device, shows the existing "Cannot reach your server" note, and syncs by itself when the connection returns. Logging in, logging out and changing the PIN still need the server.
+- The server serves `sw.js`; the Dockerfile, `deploy.sh` and the tests copy it. The first visit after updating installs the worker, so it works offline from the second load.
+
 ## 2026-12-08 – MattisMat 2.2.2: tab bar clearance made robust
 
 - The measured bar height is now also re-measured when only the bar's padding changes (the iPhone home-indicator inset), and the CSS fallback used before the first measurement was invalid (`var(--bar,68px + env(...))` needs `calc()`), which would have dropped the bottom padding to zero. The tests now fake a taller bar and check that the end of every long page clears it.

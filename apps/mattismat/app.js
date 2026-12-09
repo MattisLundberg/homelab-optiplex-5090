@@ -1,5 +1,5 @@
 /* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
-const VERSION = '3.0.0',
+const VERSION = '3.1.0',
   UPDATED = '2026-12-09';
 /* each account has its own storage on this device */
 const USER = (() => {
@@ -111,18 +111,18 @@ const food = id => S.foods.find(f => f.id === id);
 /* tab icons: used instead of words on narrow screens, where only the open tab shows its name */
 const ICON = {
   Today: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-  Meals: '<path d="M3 12h18a9 9 0 0 1-18 0z"/><path d="M9 3.5v3M12 3v4M15 3.5v3"/>',
-  Ingredients:
-    '<path d="M12 7C7 5 4 8 4 13c0 4 3 8 8 8s8-4 8-8c0-5-3-8-8-6z"/><path d="M12 7c0-2 1-3 3-4"/>',
+  Foods: '<path d="M3 12h18a9 9 0 0 1-18 0z"/><path d="M9 3.5v3M12 3v4M15 3.5v3"/>',
   Progress: '<path d="M3 20h18"/><path d="M7 20v-6M12 20V5M17 20v-9"/>',
   Settings:
     '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
 };
 let wr = 90,
+  fv = 'Meals' /* Foods tab view: Meals or Ingredients */,
   pv = 'Week',
   wk = null; /* Monday of the week shown in the Week summary; null means this week */
 try {
   if (localStorage.getItem('mattismat.pview') === 'Weight') pv = 'Weight';
+  if (localStorage.getItem('mattismat.fview') === 'Ingredients') fv = 'Ingredients';
 } catch (e) {}
 const monday = d => shift(d, -((new Date(d + 'T12:00').getDay() + 6) % 7));
 const wview = () => tab === 'Progress' && pv === 'Weight';
@@ -523,6 +523,8 @@ function weekView(mon) {
      : '<div class="mut">No weigh-ins this week. Add one under Weight.</div>'
  }</div>`;
 }
+const fvChips = () =>
+  `<div class="chips wr pv">${['Meals', 'Ingredients'].map(v => `<button data-a="fview" data-v="${v}" class="${fv === v ? 'on' : ''}">${v}</button>`).join('')}</div>`;
 const pvChips = () =>
   `<div class="chips wr pv">${['Week', 'Weight'].map(v => `<button data-a="pview" data-v="${v}" class="${pv === v ? 'on' : ''}">${v}</button>`).join('')}</div>`;
 function render() {
@@ -558,20 +560,23 @@ function render() {
   <div class="ents">${es.map(e => `<div class="ent"><button class="item" data-a="entry" data-v="${esc(e.id)}"><span>${esc(e.name)}<small>${esc(e.detail)} · ${line(e)}</small></span><b>${Math.round(e.kcal)}</b></button><button class="x" data-a="quickdel" data-v="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">×</button></div>`).join('')}</div>
   <div class="row"><button data-a="open" data-v="${s}">Add</button>${hasPrev ? `<button data-a="copyprev" data-v="${s}">Copy previous</button>` : ''}</div></div>`;
  }).join('')}</div>`;
-  views.Meals = `<h2>Meals</h2>${saved(
-    'Saved meals',
-    favFirst(S.meals).map(m => mrow('homemeal', m)),
-    'newmeal',
-    'Create a meal',
-    'No saved meals yet. Save the things you eat often as meals.'
-  )}`;
-  views.Ingredients = `<h2>Ingredients</h2>${saved(
-    'Saved ingredients',
-    favFirst(S.foods).map(x => frow('homefood', x)),
-    'newfood',
-    'Create an ingredient',
-    'No saved ingredients yet.'
-  )}`;
+  views.Foods = `<div class="ph"><h2>Foods</h2>${fvChips()}</div>${
+    fv === 'Meals'
+      ? saved(
+          'Saved meals',
+          favFirst(S.meals).map(m => mrow('homemeal', m)),
+          'newmeal',
+          'Create a meal',
+          'No saved meals yet. Save the things you eat often as meals.'
+        )
+      : saved(
+          'Saved ingredients',
+          favFirst(S.foods).map(x => frow('homefood', x)),
+          'newfood',
+          'Create an ingredient',
+          'No saved ingredients yet.'
+        )
+  }`;
   if (pv === 'Weight') {
     const ws = wsorted(),
       last = ws[ws.length - 1],
@@ -614,8 +619,7 @@ function render() {
   }</div></div>`;
   } else views.Progress = weekView(wk || thisMonday());
   views.Settings = `<h2>Settings</h2>
- <div class="card"><div class="row between"><h3>Goals</h3><button class="link" data-a="goals">History</button></div><div class="grid"><label>Daily kcal<input id="goal" inputmode="numeric" value="${goalOn(now).kcal}"></label><label>Protein g<input id="pgoal" inputmode="numeric" value="${goalOn(now).p || ''}"></label></div>${typeSel('#gtype', goalOn(now).bulk)}<label>Goal weight, kg (optional)<input id="twgoal" inputmode="decimal" value="${goalOn(now).tw || ''}"></label><div class="mut">A new goal starts today. Earlier days keep the goal they had. For a past goal, open History.</div></div>
- <div class="card"><h3>Water</h3><label class="chk"><input type="checkbox" id="wtrack" ${goalOn(now).w !== undefined ? 'checked' : ''}>Track water on the Today tab</label>${goalOn(now).w !== undefined ? `<label>Daily water goal, ml (optional)<input id="wgoal" inputmode="numeric" value="${goalOn(now).w || ''}"></label>` : ''}<div class="mut">Optional. Turn it off and the water card leaves Today; what you logged stays saved.</div></div>
+ <div class="card"><div class="row between"><h3>Goals</h3><button class="link" data-a="goals">History</button></div><div class="grid"><label>Daily kcal<input id="goal" inputmode="numeric" value="${goalOn(now).kcal}"></label><label>Protein g<input id="pgoal" inputmode="numeric" value="${goalOn(now).p || ''}"></label></div>${typeSel('#gtype', goalOn(now).bulk)}<label>Goal weight, kg (optional)<input id="twgoal" inputmode="decimal" value="${goalOn(now).tw || ''}"></label><label class="sw"><span>Track water on Today</span><input type="checkbox" role="switch" id="wtrack" ${goalOn(now).w !== undefined ? 'checked' : ''}></label>${goalOn(now).w !== undefined ? `<label>Daily water goal, ml (optional)<input id="wgoal" inputmode="numeric" value="${goalOn(now).w || ''}"></label>` : ''}<div class="mut">A new goal starts today. Earlier days keep the goal they had. For a past goal, open History. Turning water off only hides the water card; what you logged stays saved.</div></div>
  <div class="card"><h3>Your data</h3><div class="mut">Stored only in this browser. Export a backup now and then.</div><div class="mut" id="lastsync"></div>
  <div class="row"><button data-a="csv">Export for Simple Calories</button><button data-a="json">Back up everything</button></div>
  <label>Import a CSV or backup file<input id="file" type="file" accept=".csv,.json,text/csv,application/json"></label><textarea id="out" hidden rows="6" style="width:100%"></textarea></div>`;
@@ -1623,6 +1627,14 @@ Object.assign(A, {
         S.goals = S.goals.filter(g => g.id !== v);
       });
     sheet();
+  },
+  fview: v => {
+    fv = v === 'Ingredients' ? 'Ingredients' : 'Meals';
+    try {
+      localStorage.setItem('mattismat.fview', fv);
+    } catch (e) {}
+    render();
+    scrollTo(0, 0);
   },
   pview: v => {
     pv = v === 'Weight' ? 'Weight' : 'Week';

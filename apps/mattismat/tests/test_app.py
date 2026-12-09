@@ -172,7 +172,7 @@ def run(url, manage_users):
         assert all(line in out.split("\n") for line in CSV.strip().split("\n"))
 
         # Meals tab only manages
-        a.click("nav [data-v=Meals]"); a.click("[data-a=newmeal]")
+        a.click("nav [data-v=Foods]"); a.click("[data-a=fview][data-v=Meals]"); a.click("[data-a=newmeal]")
         assert a.locator("#sh [data-a=logmeal]").count() == 0
         a.fill("#mname", "Example meal"); a.click("[data-a=custom]"); a.fill("#ci0kcal", "400"); a.click("[data-a=savemeal]")
         assert a.evaluate("S.log.length") == 2 and a.is_hidden("#addbtn")
@@ -209,7 +209,7 @@ def run(url, manage_users):
         assert a.is_hidden("#sheet")
         a.evaluate("S.log = JSON.parse(window.keepLog); save(); render()")
         # drinks per 100 ml, with a can size
-        a.click("nav [data-v=Ingredients]"); a.click("[data-a=newfood]")
+        a.click("nav [data-v=Foods]"); a.click("[data-a=fview][data-v=Ingredients]"); a.click("[data-a=newfood]")
         a.fill("#name", "Example cola"); a.select_option("#basis", "100ml"); a.fill("#kcal", "42"); a.fill("#unit", "can"); a.fill("#grams", "330")
         assert "Millilitres in 1 unit" in a.inner_text("#gw"); a.click("[data-a=savefood]")
         assert a.evaluate("calc(S.foods.find(f => f.name === 'Example cola'), 250, 'ml').kcal") == 105
@@ -237,7 +237,7 @@ def run(url, manage_users):
         assert a.evaluate("S.log.at(-1).name") == "Example pizza" and "Enter how much" in a.inner_text("#toast")
         a.click("#sh [data-a=close]")
         # two of a saved meal
-        a.click("nav [data-v=Meals]"); a.click("[data-a=newmeal]"); a.fill("#mname", "Example sandwich"); a.click("[data-a=custom]"); a.fill("#ci0kcal", "300"); a.click("[data-a=savemeal]")
+        a.click("nav [data-v=Foods]"); a.click("[data-a=fview][data-v=Meals]"); a.click("[data-a=newmeal]"); a.fill("#mname", "Example sandwich"); a.click("[data-a=custom]"); a.fill("#ci0kcal", "300"); a.click("[data-a=savemeal]")
         a.click("nav [data-v=Today]"); a.click("#addbtn"); a.click("#sh [data-a=meal] >> text=Example sandwich")
         assert a.inner_text("#multv") == "1"; a.click("[data-a=mset][data-v=\"2\"]"); assert "600" in a.inner_text("#prev")
         a.click("[data-a=logmeal]"); last = a.evaluate("S.log.at(-1)")
@@ -257,7 +257,7 @@ def run(url, manage_users):
         assert "already have an ingredient" in a.inner_text("#toast"); a.click("#sh [data-a=asmeal]")
         assert a.evaluate("S.meals.find(m => m.name === 'Example pizza').items[0].kcal") == 458.5
         # favourites
-        a.click("nav [data-v=Ingredients]"); a.click(".ent:has-text('Example cola') [data-a=fav]")
+        a.click("nav [data-v=Foods]"); a.click("[data-a=fview][data-v=Ingredients]"); a.click(".ent:has-text('Example cola') [data-a=fav]")
         assert a.evaluate("S.foods.find(f => f.name === 'Example cola').fav") is True
         a.click("nav [data-v=Today]"); a.click("#addbtn")
         assert "favourites" in a.inner_text("#results .card >> nth=0").lower() and "Example cola" in a.inner_text("#results .card >> nth=0")
@@ -313,14 +313,14 @@ def run(url, manage_users):
         # weight tab
         a.set_viewport_size({"width": 390, "height": 844}); a.click("nav [data-v=Progress]"); a.click("[data-a=pview][data-v=Weight]")
         a.add_style_tag(content="#fab{padding-bottom:46px!important}")      # pretend to be an iPhone: the home-indicator inset makes the bar taller
-        for tab in ("Progress", "Settings", "Meals", "Ingredients"):                # the end of every long page must clear the fixed bar
+        for tab in ("Progress", "Settings", "Foods"):                # the end of every long page must clear the fixed bar
             a.click(f"nav [data-v={tab}]"); a.evaluate("window.scrollTo(0, document.body.scrollHeight)"); a.wait_for_timeout(150)
             end = a.evaluate("(() => { const c = [...document.querySelectorAll('#app > *')].pop().getBoundingClientRect().bottom; return c })()")
             assert end <= a.evaluate("document.querySelector('#fab').getBoundingClientRect().top") - 8, (tab, end)
         a.evaluate("document.documentElement.style.removeProperty('--bar')")      # even without the measured height there is a valid fallback
         assert a.evaluate("parseFloat(getComputedStyle(document.querySelector('#app')).paddingBottom)") >= 80
         a.click("nav [data-v=Progress]")
-        assert a.is_visible("nav button.on span") and a.locator("nav button:not(.on) span:visible").count() == 0 and a.locator("nav svg:visible").count() == 5   # icons only, except the open tab
+        assert a.is_visible("nav button.on span") and a.locator("nav button:not(.on) span:visible").count() == 0 and a.locator("nav svg:visible").count() == 4   # icons only, except the open tab
         assert a.evaluate("document.documentElement.scrollWidth <= innerWidth")
         box = a.locator("#wdate").bounding_box(); card = a.locator("#wdate").locator("xpath=ancestor::div[contains(@class,'card')]").bounding_box()
         assert box["x"] + box["width"] <= card["x"] + card["width"] - 8, (box, card)     # nothing sticks out of the card on a phone

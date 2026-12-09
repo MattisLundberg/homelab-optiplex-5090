@@ -17,8 +17,8 @@
 First half of `app.js`: the app.
 
 - `seed()` defaults for a new install
-- `render()` the five tabs (Today, Meals, Ingredients, Progress, Settings); Progress has a Week summary (`weekView()`) and the Weight view (`drawChart()`); the Week summary reads the same data as the calendar, so a day counts as on goal by the goal period of that day; `calendar()` week and month views
-- `sheet()` the add and edit screens, driven by the `ui` object (`ui.manage` means opened from Meals or Ingredients)
+- `render()` the four tabs (Today, Foods, Progress, Settings); Foods has a Meals and an Ingredients view (`fv`, remembered in `localStorage`); Progress has a Week summary (`weekView()`) and the Weight view (`drawChart()`); the Week summary reads the same data as the calendar, so a day counts as on goal by the goal period of that day; `calendar()` week and month views
+- `sheet()` the add and edit screens, driven by the `ui` object (`ui.manage` means opened from the Foods tab)
 - `A` object: every button action, wired through `data-a` attributes
 - `change(message, fn)` mutate, save, re-render, offer undo
 - `simpleCSV()` / `importSimple()` Simple Calories layout; `importText()` other CSV and JSON backups

@@ -6,7 +6,7 @@ Read `README.md` and `docs/architecture.md` first; `docs/operations.md` covers r
 
 - Simple, phone first, usable on a computer. Light blue colour scheme, not green (green and red are only for goal status).
 - No app name at the top of the screen.
-- Only the Today tab logs food, on whichever day is shown. Meals and Ingredients tabs only create, edit and delete.
+- Only the Today tab logs food, on whichever day is shown. The Foods tab (Meals and Ingredients views) only creates, edits and deletes.
 - Meals can be typed in without saved ingredients. A named meal logs as one line.
 - No third-party accounts, no analytics. Own accounts with name and PIN, kept simple.
 - Keep CSV compatible with Simple Calories.

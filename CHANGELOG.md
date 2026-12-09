@@ -2,6 +2,12 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-09 – MattisMat 3.1.0: Foods tab, water switch, clear status bar on iPhone
+
+- **Foods tab** replaces the Meals and Ingredients tabs. Like Progress, it has two views at the top, **Meals** and **Ingredients**, and remembers the last one. The tab bar now has four tabs.
+- The water setting moved into the **Goals** card in Settings and is a switch instead of a checkbox. The separate Water card is gone. Behaviour is unchanged.
+- On an iPhone installed on the home screen, content that scrolled up under the clock and battery was blurred by iOS. A solid strip in the page colour now covers the status-bar area, so nothing scrolls under it. It has no height where there is no notch or status bar, so Android and the browser are unaffected. This is the iOS status-bar blur, not a bug in the page content; the strip could only be tested in Chromium, so check it on the iPhone.
+
 ## 2026-12-09 – MattisMat 3.0.0: water, Progress tab with a week summary, goal weight
 
 - **Progress tab** replaces the Weight tab (the tab bar was full). It has two views, **Week** and **Weight**, chosen at the top. **Week** summarises any week: average kcal a day, days logged and on goal, a bar per day against that day's goal (tap to open the day), average macros, water, and the weight change over the week. **Weight** is the old Weight tab.

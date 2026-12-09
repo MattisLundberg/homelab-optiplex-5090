@@ -363,8 +363,9 @@ def run(url, manage_users):
 
         # water: optional, off by default
         a.click("nav [data-v=Today]"); assert a.locator(".water").count() == 0
-        a.click("nav [data-v=Settings]"); a.check("#wtrack")
-        assert a.evaluate("goalOn(iso(new Date())).w") == 0 and a.is_visible("#wgoal")
+        a.click("nav [data-v=Settings]"); assert a.locator("#wgoal").count() == 0 and a.evaluate("S.prefs.water") is False
+        a.check("#wtrack")
+        assert a.evaluate("S.prefs.water") is True and a.evaluate("goalOn(iso(new Date())).w") is None and a.is_visible("#wgoal")
         a.fill("#wgoal", "2000"); a.press("#wgoal", "Tab"); assert a.evaluate("goalOn(iso(new Date())).w") == 2000
         assert a.evaluate("JSON.stringify(goalObj('2026-01-01', 2100, 0, false, 2000, 80))") == '{"id":"2026-01-01","from":"2026-01-01","kcal":2100,"p":0,"w":2000,"tw":80}'
         a.click("nav [data-v=Today]")
@@ -375,13 +376,32 @@ def run(url, manage_users):
         assert a.evaluate("waterOf(day)") == 1800 and a.evaluate("S.water.length") == 1
         a.click("[data-a=wateredit]"); a.fill("#wml", "99999"); a.click("[data-a=watersave]"); assert a.evaluate("waterOf(day)") == 1800   # nonsense is refused
         a.click("[data-a=close]")
-        a.click("[data-a=day][data-v='-1']"); assert a.locator(".water").count() == 0       # earlier days keep their period, which did not track water
+        a.click("[data-a=day][data-v='-1']"); assert a.locator(".water").count() == 1 and "/" not in a.inner_text(".water .row")   # earlier days show water too, just without a goal bar
         a.click("[data-a=today]")
         a.evaluate("document.activeElement.blur()"); a.wait_for_timeout(1500)
         assert call(url, "api/data", cookie=log_in(url, "owner", "4826")[1])[1]["data"]["water"][0]["ml"] == 1800     # synced
-        a.click("nav [data-v=Settings]"); a.uncheck("#wtrack"); assert a.evaluate("goalOn(iso(new Date())).w") is None
-        a.click("nav [data-v=Today]"); assert a.locator(".water").count() == 1                # what was logged stays visible
-        a.click("[data-a=wateredit]"); a.fill("#wml", ""); a.click("[data-a=watersave]"); assert a.locator(".water").count() == 0 and a.evaluate("S.water.length") == 0
+        # water goal in the history: a period without one stays blank
+        a.click("nav [data-v=Settings]"); a.click("[data-a=goals]")
+        assert a.locator(".gh .gw").count() == a.evaluate("S.goals.length") and a.is_visible("#gw")
+        a.fill("#gfrom", "2026-02-12"); a.fill("#gk", "2300"); a.fill("#gw", "1500"); a.click("[data-a=gadd]")
+        assert a.evaluate("goalOn('2026-02-12').w") == 1500 and a.evaluate("goalOn('2026-02-11').w") is None
+        a.fill(".gh[data-id='2026-02-12'] .gw", ""); a.press(".gh[data-id='2026-02-12'] .gw", "Tab"); assert a.evaluate("goalOn('2026-02-12').w") is None
+        a.click("[data-a=close]")
+        a.click("nav [data-v=Settings]"); a.uncheck("#wtrack"); assert a.evaluate("S.prefs.water") is False and a.evaluate("goalOn(iso(new Date())).w") == 2000   # the goal itself is kept
+        a.click("nav [data-v=Today]"); assert a.locator(".water").count() == 0 and a.evaluate("S.water.length") == 1      # hidden, but what was logged stays saved
+        a.click("nav [data-v=Settings]"); a.check("#wtrack"); a.click("nav [data-v=Today]")
+        a.click("[data-a=wateredit]"); a.fill("#wml", ""); a.click("[data-a=watersave]"); assert a.evaluate("S.water.length") == 0
+
+        # protein goal switch: hides the field and the goal on Today, keeps the numbers
+        a.click("nav [data-v=Settings]"); a.fill("#pgoal", "130"); a.press("#pgoal", "Tab"); assert a.evaluate("goalOn(iso(new Date())).p") == 130
+        a.uncheck("#ptrack"); assert a.locator("#pgoal").count() == 0 and a.evaluate("S.prefs.protein") is False and a.evaluate("goalOn(iso(new Date())).p") == 130
+        a.click("nav [data-v=Today]"); assert "/ 130" not in a.inner_text(".macros")
+        a.click("nav [data-v=Settings]"); a.click("[data-a=goals]"); assert a.locator(".gh .gp").count() == 0 and a.locator("#gp").count() == 0; a.click("[data-a=close]")
+        a.click("nav [data-v=Settings]"); a.check("#ptrack"); assert a.input_value("#pgoal") == "130"
+        a.click("nav [data-v=Today]"); assert "/ 130" in a.inner_text(".macros")
+        # the switches are stored with the data and survive a merge between devices
+        assert a.evaluate("JSON.stringify(merge(norm({foods:[],meals:[],log:[]}), (() => {const x = norm({foods:[],meals:[],log:[]}); x.prefs.water = true; return x})(), norm({foods:[],meals:[],log:[]})).prefs)") == '{"water":true,"protein":true}'
+        assert a.evaluate("JSON.stringify(norm({foods:[],meals:[],log:[],goals:[{id:'a',from:'a',kcal:2000,p:0,w:0}]}).prefs)") == '{"water":true,"protein":true}'   # data from before 3.2.0 keeps its water setting
 
         # week summary
         a.evaluate("S.goals = [{id: BEGIN, from: BEGIN, kcal: 2000, p: 100}]; S.log = []; const m = monday(iso(new Date())); S.log.push({id: 'wk1', date: m, slot: 'Lunch', name: 'a', detail: '', kcal: 1500, p: 80, c: 0, f: 0}, {id: 'wk2', date: shift(m, 1), slot: 'Lunch', name: 'b', detail: '', kcal: 2500, p: 120, c: 0, f: 0}); save(); render()")

@@ -1,5 +1,5 @@
 /* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
-const VERSION = '3.1.1',
+const VERSION = '3.2.0',
   UPDATED = '2026-12-09';
 /* each account has its own storage on this device */
 const USER = (() => {
@@ -75,6 +75,13 @@ const norm = d => {
     ];
   if (!Array.isArray(d.weights)) d.weights = [];
   if (!Array.isArray(d.water)) d.water = [];
+  /* master switches. Water: on when the newest goal period already tracked it (data from before 3.2.0). Protein: on, as it always was. */
+  const pr = d.prefs && typeof d.prefs === 'object' ? d.prefs : {},
+    newest = [...d.goals].sort((a, b) => (a.from < b.from ? 1 : -1))[0];
+  d.prefs = {
+    water: pr.water === undefined ? newest.w !== undefined : !!pr.water,
+    protein: pr.protein === undefined ? true : !!pr.protein
+  };
   delete d.goal;
   delete d.pgoal;
   return d;
@@ -284,14 +291,14 @@ const goalOn = d => {
   });
   return c || first;
 };
-/* A period holds kcal and protein, and optionally: bulk (reach at least), w (water goal in ml; having w at all means water tracking is on, 0 means no goal) and tw (goal weight, kg). */
+/* A period holds kcal and protein, and optionally: bulk (reach at least), w (water goal in ml; left out when there is none) and tw (goal weight, kg). Whether water and the protein goal are used at all is the master switch in S.prefs. */
 const goalObj = (from, kcal, p, bulk, w, tw) => ({
   id: from,
   from,
   kcal,
   p,
   ...(bulk ? {bulk: true} : {}),
-  ...(w !== undefined ? {w} : {}),
+  ...(w > 0 ? {w} : {}),
   ...(tw ? {tw} : {})
 });
 function setGoal(kcal, p, from, bulk, w, tw) {
@@ -300,16 +307,18 @@ function setGoal(kcal, p, from, bulk, w, tw) {
     cur.kcal === kcal &&
     cur.p === p &&
     !!cur.bulk === !!bulk &&
-    cur.w === w &&
+    (cur.w || 0) === (w || 0) &&
     (cur.tw || 0) === (tw || 0)
   )
     return false;
   S.goals = S.goals.filter(g => g.id !== from).concat(goalObj(from, kcal, p, bulk, w, tw));
   return true;
 }
-/* Water is optional: the card shows on a day when that day's goal period tracks water, or when water was logged that day. One total per date. */
+/* Water is optional: with the master switch on, the card shows on every day, with a goal bar where that day's period has a water goal. One total per date. */
 const waterOf = d => (S.water.find(x => x.date === d) || {ml: 0}).ml;
-const waterOn = d => goalOn(d).w !== undefined || S.water.some(x => x.date === d);
+const waterOn = () => S.prefs.water;
+/* the protein goal of a period, or 0 when the protein switch is off */
+const pGoal = G => (S.prefs.protein ? G.p : 0);
 const setWater = (d, ml) => {
   S.water = S.water.filter(x => x.date !== d);
   if (ml > 0) S.water.push({id: d, date: d, ml});
@@ -478,9 +487,9 @@ function weekView(mon) {
     onGoal = lg.filter(x => x.met).length,
     top = Math.max(1, ...days.map(x => Math.max(x.k, x.G.kcal))),
     wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-    pg = days.map(x => x.G.p).find(Boolean) || 0,
+    pg = days.map(x => pGoal(x.G)).find(Boolean) || 0,
     waterDays = days.filter(x => x.ml > 0),
-    trackW = days.some(x => x.G.w !== undefined) || waterDays.length > 0,
+    trackW = S.prefs.water,
     wGoal = days.find(x => x.G.w)?.G.w || 0;
   const before = [...ws].reverse().find(w => w.date < mon),
     inWeek = ws.filter(w => w.date >= mon && w.date <= shift(mon, 6)),
@@ -551,7 +560,7 @@ function render() {
  <div class="card"><div><span class="big ${G.bulk ? (left <= 0 ? 'ok' : '') : left < 0 ? 'over' : ''}">${Math.abs(left)}</span> kcal ${G.bulk ? (left > 0 ? 'to go' : left === 0 ? '· goal reached' : 'above goal') : left < 0 ? 'over' : 'left'}</div>
  <div class="bar"><i class="${G.bulk ? (left <= 0 ? 'ok' : '') : left < 0 ? 'over' : ''}" style="width:${Math.min(100, (t.kcal / (G.kcal || 1)) * 100)}%"></i></div>
  <div class="row between mut"><span>${Math.round(t.kcal)} eaten</span><span>${goalText(G)}</span></div>
- <div class="macros"><div><b style="color:var(--p)">${r(t.p)} g</b><span class="mut">Protein${G.p ? ' / ' + G.p : ''}</span></div><div><b style="color:var(--c)">${r(t.c)} g</b><span class="mut">Carbs</span></div><div><b style="color:var(--f)">${r(t.f)} g</b><span class="mut">Fat</span></div></div></div>
+ <div class="macros"><div><b style="color:var(--p)">${r(t.p)} g</b><span class="mut">Protein${pGoal(G) ? ' / ' + pGoal(G) : ''}</span></div><div><b style="color:var(--c)">${r(t.c)} g</b><span class="mut">Carbs</span></div><div><b style="color:var(--f)">${r(t.f)} g</b><span class="mut">Fat</span></div></div></div>
  <button id="addbtn" class="go" data-a="open">Add meal to ${dayName()}</button>
  ${waterOn(day) ? waterCard(day) : ''}
  </div><div class="log">${SLOTS.map(s => {
@@ -619,7 +628,7 @@ function render() {
   }</div></div>`;
   } else views.Progress = weekView(wk || thisMonday());
   views.Settings = `<h2>Settings</h2>
- <div class="card"><div class="row between"><h3>Goals</h3><button class="link" data-a="goals">History</button></div><div class="grid"><label>Daily kcal<input id="goal" inputmode="numeric" value="${goalOn(now).kcal}"></label><label>Protein g<input id="pgoal" inputmode="numeric" value="${goalOn(now).p || ''}"></label></div>${typeSel('#gtype', goalOn(now).bulk)}<label>Goal weight, kg (optional)<input id="twgoal" inputmode="decimal" value="${goalOn(now).tw || ''}"></label><label class="sw"><span>Track water</span><input type="checkbox" role="switch" id="wtrack" ${goalOn(now).w !== undefined ? 'checked' : ''}></label>${goalOn(now).w !== undefined ? `<label>Water goal, ml (optional)<input id="wgoal" inputmode="numeric" value="${goalOn(now).w || ''}"></label>` : ''}<div class="mut">A new goal starts today. Earlier days keep the goal they had. For a past goal, open History.</div></div>
+ <div class="card"><div class="row between"><h3>Goals</h3><button class="link" data-a="goals">History</button></div><div class="grid gg"><label>Daily kcal<input id="goal" inputmode="numeric" value="${goalOn(now).kcal}"></label>${S.prefs.protein ? `<label>Protein g<input id="pgoal" inputmode="numeric" value="${goalOn(now).p || ''}"></label>` : ''}${S.prefs.water ? `<label>Water ml<input id="wgoal" inputmode="numeric" value="${goalOn(now).w || ''}"></label>` : ''}</div>${typeSel('#gtype', goalOn(now).bulk)}<label>Goal weight, kg (optional)<input id="twgoal" inputmode="decimal" value="${goalOn(now).tw || ''}"></label><label class="sw"><span>Protein goal</span><input type="checkbox" role="switch" id="ptrack" ${S.prefs.protein ? 'checked' : ''}></label><label class="sw"><span>Track water</span><input type="checkbox" role="switch" id="wtrack" ${S.prefs.water ? 'checked' : ''}></label><div class="mut">A new goal starts today. Earlier days keep the goal they had. For a past goal, open History.</div></div>
  <div class="card"><h3>Your data</h3><div class="mut">Stored only in this browser. Export a backup now and then. The CSV uses the Simple Calories layout.</div><div class="mut" id="lastsync"></div>
  <div class="row"><button data-a="json">Back up everything</button><button data-a="csv">Export CSV</button></div>
  <label>Import a CSV or backup file<input id="file" type="file" accept=".csv,.json,text/csv,application/json"></label><textarea id="out" hidden rows="6" style="width:100%"></textarea></div>`;
@@ -739,9 +748,9 @@ function sheet() {
     h =
       head('Goal history') +
       `<div class="card"><h3>Add a goal period</h3><div class="mut">For a goal you had in the past, or one that starts later. It holds from its date until the next period starts. Example: you had 2400 kcal until 23 Nov and 2000 since. Set the oldest period below to 2400, then add 2000 from 23 Nov.</div>
-  <div class="grid3"><label>From<input id="gfrom" type="date" value="${now}"></label><label>kcal<input id="gk" inputmode="numeric" value="${goalOn(now).kcal}"></label><label>Protein g<input id="gp" inputmode="numeric" value="${goalOn(now).p || ''}"></label></div>${typeSel('#gb', goalOn(now).bulk)}<button class="go" data-a="gadd">Add period</button></div>
+  <div class="grid3"><label>From<input id="gfrom" type="date" value="${now}"></label><label>kcal<input id="gk" inputmode="numeric" value="${goalOn(now).kcal}"></label>${S.prefs.protein ? `<label>Protein g<input id="gp" inputmode="numeric" value="${goalOn(now).p || ''}"></label>` : ''}${S.prefs.water ? `<label>Water ml<input id="gw" inputmode="numeric" value="${goalOn(now).w || ''}"></label>` : ''}</div>${typeSel('#gb', goalOn(now).bulk)}<button class="go" data-a="gadd">Add period</button></div>
   <div class="card"><h3>Periods</h3><div class="mut">Every day is judged against the goal of its own period. Correct a date or a value here if you need to.</div>
-  ${gs.map(g => `<div class="gh" data-id="${esc(g.id)}"><div class="grid3"><label>From${g.from === BEGIN ? '<input class="gd" value="The start" disabled>' : `<input class="gd" type="date" value="${esc(g.from)}" max="${now}">`}</label><label>kcal<input class="gk" inputmode="numeric" value="${g.kcal}"></label><label>Protein g<input class="gp" inputmode="numeric" value="${g.p || ''}"></label></div>${typeSel('gb', g.bulk)}${gs.length > 1 ? `<button data-a="gdel" data-v="${esc(g.id)}">Remove this period</button>` : ''}</div>`).join('')}</div>`;
+  ${gs.map(g => `<div class="gh" data-id="${esc(g.id)}"><div class="grid3"><label>From${g.from === BEGIN ? '<input class="gd" value="The start" disabled>' : `<input class="gd" type="date" value="${esc(g.from)}" max="${now}">`}</label><label>kcal<input class="gk" inputmode="numeric" value="${g.kcal}"></label>${S.prefs.protein ? `<label>Protein g<input class="gp" inputmode="numeric" value="${g.p || ''}"></label>` : ''}${S.prefs.water ? `<label>Water ml<input class="gw" inputmode="numeric" value="${g.w || ''}"></label>` : ''}</div>${typeSel('gb', g.bulk)}${gs.length > 1 ? `<button data-a="gdel" data-v="${esc(g.id)}">Remove this period</button>` : ''}</div>`).join('')}</div>`;
   }
   if (ui.v === 'pin') {
     const pin = (id, l, a) =>
@@ -1524,7 +1533,7 @@ function importText(t) {
         kcal: Math.round(num(g.kcal)) || 2000,
         p: Math.round(num(g.p)),
         ...(g.bulk ? {bulk: true} : {}),
-        ...(g.w === undefined || g.w === null ? {} : {w: Math.round(num(g.w))}),
+        ...(num(g.w) > 0 ? {w: Math.round(num(g.w))} : {}),
         ...(num(g.tw) > 0 ? {tw: num(g.tw)} : {})
       }));
     d.weights = d.weights
@@ -1609,15 +1618,14 @@ Object.assign(A, {
   gadd: () => {
     const d = $('#gfrom').value,
       k = Math.round(num($('#gk').value)),
-      p = Math.round(num($('#gp').value));
+      p = $('#gp') ? Math.round(num($('#gp').value)) : goalOn(d).p;
     if (!/^\d{4}-\d\d-\d\d$/.test(d) || d <= BEGIN || !k)
       return toast('Pick a date and enter the kcal goal');
     const bulk = $('#gb').value === 'bulk';
-    const inherit = goalOn(d);
+    const inherit = goalOn(d),
+      w = $('#gw') ? Math.round(num($('#gw').value)) : inherit.w;
     change('Goal from ' + dfmt(d, 1) + ': ' + k + ' kcal', () => {
-      S.goals = S.goals
-        .filter(g => g.id !== d)
-        .concat(goalObj(d, k, p, bulk, inherit.w, inherit.tw));
+      S.goals = S.goals.filter(g => g.id !== d).concat(goalObj(d, k, p, bulk, w, inherit.tw));
     });
     sheet();
   },
@@ -1727,14 +1735,17 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', async e => {
   const t = e.target;
-  if (['goal', 'pgoal', 'gtype', 'twgoal', 'wtrack', 'wgoal'].includes(t.id)) {
+  if (t.id === 'wtrack' || t.id === 'ptrack') {
+    S.prefs[t.id === 'wtrack' ? 'water' : 'protein'] = t.checked;
+    save();
+    render();
+  }
+  if (['goal', 'pgoal', 'gtype', 'twgoal', 'wgoal'].includes(t.id)) {
     const now = iso(new Date()),
       k = Math.round(num($('#goal').value)),
-      p = Math.round(num($('#pgoal').value)),
+      p = $('#pgoal') ? Math.round(num($('#pgoal').value)) : goalOn(now).p,
       tw = Math.round(num($('#twgoal').value) * 10) / 10,
-      w = $('#wtrack').checked
-        ? Math.round(num($('#wgoal') ? $('#wgoal').value : goalOn(now).w)) || 0
-        : undefined;
+      w = $('#wgoal') ? Math.round(num($('#wgoal').value)) : goalOn(now).w;
     if (!k) toast('Enter a daily kcal goal');
     else if (setGoal(k, p, now, $('#gtype').value === 'bulk', w, tw > 0 ? tw : undefined)) save();
     render();
@@ -1749,12 +1760,13 @@ document.addEventListener('change', async e => {
       de = row.querySelector('.gd'),
       d = de && !de.disabled && /^\d{4}-\d\d-\d\d$/.test(de.value) ? de.value : g.from,
       k = Math.round(num(row.querySelector('.gk').value)),
-      p = Math.round(num(row.querySelector('.gp').value));
+      p = row.querySelector('.gp') ? Math.round(num(row.querySelector('.gp').value)) : g.p,
+      w = row.querySelector('.gw') ? Math.round(num(row.querySelector('.gw').value)) : g.w;
     if (k) {
       const bulk = row.querySelector('.gb').value === 'bulk';
       S.goals = S.goals
         .filter(x => x.id !== g.id && x.id !== d)
-        .concat(goalObj(d, k, p, bulk, g.w, g.tw));
+        .concat(goalObj(d, k, p, bulk, w, g.tw));
       save();
       render();
     }
@@ -1855,6 +1867,10 @@ function merge(b, l, s) {
       .map(id => (J(L.get(id)) !== J(B.get(id)) ? L.get(id) : R.get(id)))
       .filter(Boolean);
   });
+  out.prefs = {};
+  ['water', 'protein'].forEach(
+    k => (out.prefs[k] = l.prefs[k] !== b.prefs[k] ? l.prefs[k] : s.prefs[k])
+  );
   return out;
 }
 const same = (a, b) => J(merge(norm(a), a, a)) === J(merge(norm(b), b, b));

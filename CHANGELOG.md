@@ -2,6 +2,13 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-09 – MattisMat 3.2.0: water and protein switches, water goal in the history
+
+- **Track water** is now a master switch for the whole app, stored with your data and synced. When it is on, the water card shows on every day, including days before you turned it on.
+- The **water goal** is a normal goal field, like protein: **Water ml** sits next to kcal and protein in Settings, Goals and in every row of Goal history, and you can add it to earlier periods. A period without a water goal is left blank and shows no progress bar. Existing water settings carry over.
+- New **Protein goal** switch (on by default). Off hides the Protein field in Settings and Goal history and the protein goal on Today and in the week summary. The protein totals from your food are unchanged and the goals you set are kept.
+- Data format: a new `prefs` key (`water`, `protein`). Older data is migrated when it is loaded, and the sync merge handles `prefs`, so old and new devices can sync with each other.
+
 ## 2026-12-09 – MattisMat 3.1.1: simpler Settings text and buttons
 
 - The water switch in Settings, Goals is now called **Track water**, the water goal field is **Water goal, ml**, and the extra sentence under the Goals card is gone.

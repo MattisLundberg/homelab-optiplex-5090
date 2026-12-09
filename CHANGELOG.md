@@ -2,6 +2,11 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-09 – MattisMat 3.1.1: simpler Settings text and buttons
+
+- The water switch in Settings, Goals is now called **Track water**, the water goal field is **Water goal, ml**, and the extra sentence under the Goals card is gone.
+- Settings, Your data: **Back up everything** now comes first, followed by **Export CSV** (the old *Export for Simple Calories*, shortened so both buttons fit on one row on a phone). The text above them says the CSV uses the Simple Calories layout.
+
 ## 2026-12-09 – MattisMat 3.1.0: Foods tab, water switch, clear status bar on iPhone
 
 - **Foods tab** replaces the Meals and Ingredients tabs. Like Progress, it has two views at the top, **Meals** and **Ingredients**, and remembers the last one. The tab bar now has four tabs.

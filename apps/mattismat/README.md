@@ -12,7 +12,7 @@ A small self-hosted calorie and macro tracker, built mainly for the phone. *Mat*
   - **Week**: a summary of any week, Monday to Sunday (use ‹ and › to go back): average kcal a day, days logged and days on goal, a bar for each day against that day's goal (tap a bar to open the day), average protein, carbs and fat, average water (when tracked) and how your weight changed over the week.
   - **Weight**: log your weight (kg) on any date, see the current weight with its 7-day average, the change over 7 and 30 days and since the first weigh-in, and a trend graph (1 month, 3 months, 1 year, all) with a hover or touch tip. The graph shows each weigh-in as a dot, a **7-day average** line (from three weigh-ins on) that smooths out daily ups and downs, and a dashed **goal weight** line. One weigh-in per date; tap one in the history to change it.
 - **Goal weight** (Settings, Goals): optional. Shown on the weight graph and in the Now card ("2.5 kg to lose"). If it is more than 5 kg from your weigh-ins it is left off the graph so it does not flatten the trend.
-- **Water** (Settings, Goals): optional and off by default. Switch on *Track water on Today* and a slim card appears on Today with +250 and +500 buttons and **Edit total** for an exact number; add a daily goal in ml if you want a progress bar. Like the other goals it starts today, so earlier days are not affected. Turning it off hides the card but keeps what you logged. Water is not part of the Simple Calories CSV.
+- **Water** (Settings, Goals): optional and off by default. Switch on *Track water* and a slim card appears on Today with +250 and +500 buttons and **Edit total** for an exact number; add a daily goal in ml if you want a progress bar. Like the other goals it starts today, so earlier days are not affected. Turning it off hides the card but keeps what you logged. Water is not part of the Simple Calories CSV.
 - Log into Breakfast, Lunch, Dinner or Snacks on any day.
 - **Favourites**: star a meal or ingredient to list it first when adding food. Below them the add screen lists the last five meals and ingredients you logged under **Recent** (while you are not searching).
 - Tap a logged entry to change its amount or, for a saved meal, its number of servings. Any entry can be saved as an ingredient or a meal.
@@ -50,7 +50,7 @@ The app must be opened at your server's https address. Open it once or twice fir
 
 ## Simple Calories compatibility
 
-Export: **Settings, Export for Simple Calories**. Import: **Settings, Import a CSV or backup file**.
+Export: **Settings, Your data, Export CSV** (Simple Calories layout). Import: **Settings, Import a CSV or backup file**.
 
 - Columns: `type,id,date,title,calories,protein,carbohydrates,fat,weight,settingKey,settingValue`
 - Dates are UTC; macros use decimal commas.

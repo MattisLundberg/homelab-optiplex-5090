@@ -1,5 +1,5 @@
 /* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
-const VERSION = '3.1.0',
+const VERSION = '3.1.1',
   UPDATED = '2026-12-09';
 /* each account has its own storage on this device */
 const USER = (() => {
@@ -619,9 +619,9 @@ function render() {
   }</div></div>`;
   } else views.Progress = weekView(wk || thisMonday());
   views.Settings = `<h2>Settings</h2>
- <div class="card"><div class="row between"><h3>Goals</h3><button class="link" data-a="goals">History</button></div><div class="grid"><label>Daily kcal<input id="goal" inputmode="numeric" value="${goalOn(now).kcal}"></label><label>Protein g<input id="pgoal" inputmode="numeric" value="${goalOn(now).p || ''}"></label></div>${typeSel('#gtype', goalOn(now).bulk)}<label>Goal weight, kg (optional)<input id="twgoal" inputmode="decimal" value="${goalOn(now).tw || ''}"></label><label class="sw"><span>Track water on Today</span><input type="checkbox" role="switch" id="wtrack" ${goalOn(now).w !== undefined ? 'checked' : ''}></label>${goalOn(now).w !== undefined ? `<label>Daily water goal, ml (optional)<input id="wgoal" inputmode="numeric" value="${goalOn(now).w || ''}"></label>` : ''}<div class="mut">A new goal starts today. Earlier days keep the goal they had. For a past goal, open History. Turning water off only hides the water card; what you logged stays saved.</div></div>
- <div class="card"><h3>Your data</h3><div class="mut">Stored only in this browser. Export a backup now and then.</div><div class="mut" id="lastsync"></div>
- <div class="row"><button data-a="csv">Export for Simple Calories</button><button data-a="json">Back up everything</button></div>
+ <div class="card"><div class="row between"><h3>Goals</h3><button class="link" data-a="goals">History</button></div><div class="grid"><label>Daily kcal<input id="goal" inputmode="numeric" value="${goalOn(now).kcal}"></label><label>Protein g<input id="pgoal" inputmode="numeric" value="${goalOn(now).p || ''}"></label></div>${typeSel('#gtype', goalOn(now).bulk)}<label>Goal weight, kg (optional)<input id="twgoal" inputmode="decimal" value="${goalOn(now).tw || ''}"></label><label class="sw"><span>Track water</span><input type="checkbox" role="switch" id="wtrack" ${goalOn(now).w !== undefined ? 'checked' : ''}></label>${goalOn(now).w !== undefined ? `<label>Water goal, ml (optional)<input id="wgoal" inputmode="numeric" value="${goalOn(now).w || ''}"></label>` : ''}<div class="mut">A new goal starts today. Earlier days keep the goal they had. For a past goal, open History.</div></div>
+ <div class="card"><h3>Your data</h3><div class="mut">Stored only in this browser. Export a backup now and then. The CSV uses the Simple Calories layout.</div><div class="mut" id="lastsync"></div>
+ <div class="row"><button data-a="json">Back up everything</button><button data-a="csv">Export CSV</button></div>
  <label>Import a CSV or backup file<input id="file" type="file" accept=".csv,.json,text/csv,application/json"></label><textarea id="out" hidden rows="6" style="width:100%"></textarea></div>`;
   $('#app').className =
     tab === 'Progress' ? (pv === 'Weight' ? 'weight' : 'summary') : tab.toLowerCase();
@@ -1944,7 +1944,9 @@ render = () => {
   const note = [...document.querySelectorAll('#app .mut')].find(e =>
     e.textContent.startsWith('Stored only')
   );
-  if (note) note.textContent = 'Synced with your server. Export a backup now and then.';
+  if (note)
+    note.textContent =
+      'Synced with your server. Export a backup now and then. The CSV uses the Simple Calories layout.';
   showSynced();
   if (offline)
     $('#app').insertAdjacentHTML(

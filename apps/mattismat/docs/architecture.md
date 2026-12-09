@@ -12,7 +12,9 @@
 
 ## Code map (`app.js`)
 
-`index.html` holds only the empty page structure (`#app`, `#fab`, `#sheet`, `#toast`, `#login`). `server.py` serves exactly `/`, `/index.html`, `/style.css` and `/app.js`, and the CSP allows scripts only from the same origin (no inline scripts). A new static file must be added to `STATIC` in `server.py`, to `deploy.sh` and to the `Dockerfile`.
+`index.html` holds only the empty page structure (`#app`, `#fab`, `#sheet`, `#toast`, `#login`). `server.py` serves exactly `/`, `/index.html`, `/style.css`, `/app.js`, `/sw.js`, the manifest and the icons (the `STATIC` list), and the CSP allows scripts only from the same origin (no inline scripts). A new static file must be added to `STATIC` in `server.py`, to `deploy.sh`, to the `Dockerfile` and to the test copy list.
+
+`manifest.webmanifest` and the icons make the app installable (Android Chrome and similar: Install app / Add to Home screen; iPhone uses `apple-touch-icon.png`). All icons come from `icon.svg`; the PNGs are rendered from it (`rsvg-convert -w 192 icon.svg -o icon-192.png`). The artwork keeps everything inside the middle 80% so the same 512 px file also works as the maskable icon.
 
 First half of `app.js`: the app.
 

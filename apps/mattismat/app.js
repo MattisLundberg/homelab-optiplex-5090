@@ -1,5 +1,5 @@
 /* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
-const VERSION='2.3.0',UPDATED='2026-12-08';
+const VERSION='2.4.0',UPDATED='2026-12-09';
 /* each account has its own storage on this device */
 const USER=(()=>{try{return localStorage.getItem('mattismat.user')}catch(e){return null}})();
 const KEY='mattismat.v1.'+(USER||'nobody'), SLOTS=['Breakfast','Lunch','Dinner','Snacks'], M=['kcal','p','c','f'];

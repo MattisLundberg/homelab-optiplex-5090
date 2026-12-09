@@ -2,6 +2,13 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-09 – MattisMat 2.4.0: installable app and new icon
+
+- Android (Chrome, Samsung Internet and similar) can now install MattisMat: a web app manifest, the existing service worker and new icons make "Install app" appear. It opens in its own window without the browser bar. On iPhone the home-screen icon is the same artwork (`apple-touch-icon`).
+- New icon: a white M inside a soft light-blue progress ring on the app's dark navy. `icon.svg` is the source; the PNGs are rendered from it.
+- Browser tab and phone status bar take the app's light or dark colour.
+- The server serves the manifest and icons from the fixed file list; the Dockerfile, `deploy.sh` and the tests copy them.
+
 ## 2026-12-08 – MattisMat 2.3.0: starts without the server
 
 - The app now opens when the server cannot be reached (no Wi-Fi, server down, Tailscale off). A small service worker, `sw.js`, keeps the three app files on the device. Visits stay network first, so updates still arrive as before; the kept copy is only used when the network fails or takes more than 4 seconds.

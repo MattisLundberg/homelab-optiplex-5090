@@ -12,7 +12,7 @@ CSV = (APP / "tests/fixtures/simplecalories.csv").read_text(encoding="utf-8")
 
 def main():
     with tempfile.TemporaryDirectory() as tmp:
-        for name in ("server.py", "auth.py", "manage_users.py", "index.html", "style.css", "app.js", "sw.js"):
+        for name in ("server.py", "auth.py", "manage_users.py", "index.html", "style.css", "app.js", "sw.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png"):
             shutil.copy(APP / name, tmp)
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]
@@ -139,6 +139,15 @@ def run(url, manage_users):
             page.wait_for_selector("#addbtn"); assert page.evaluate("USER") == name; page.wait_for_timeout(900)
             return page
         a = device()
+        # installable: manifest, icons and head links are served, and Chromium finds nothing missing
+        for path, kind in (("manifest.webmanifest", "application/manifest+json"), ("icon-192.png", "image/png"), ("icon-512.png", "image/png"),
+                           ("apple-touch-icon.png", "image/png"), ("icon.svg", "image/svg+xml")):
+            res = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(url + path)
+            assert res.status == 200 and res.headers["Content-Type"] == kind, path
+        assert a.evaluate("[...document.head.querySelectorAll('link')].map(l => l.rel).sort().join()") == "apple-touch-icon,icon,manifest,stylesheet"
+        cdp = a.context.new_cdp_session(a)
+        errors_found = cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]
+        assert not errors_found, errors_found
         # offline start: after one visit the app files are kept, so a reload with no network still opens the app
         a.wait_for_function("navigator.serviceWorker.ready.then(() => caches.keys()).then(k => k.length > 0)")
         a.wait_for_function("caches.open('mattismat-shell').then(c => c.keys()).then(k => k.length === 3)")

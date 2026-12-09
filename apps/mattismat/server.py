@@ -18,6 +18,11 @@ STATIC = {
     "/style.css": "text/css; charset=utf-8",
     "/app.js": "text/javascript; charset=utf-8",
     "/sw.js": "text/javascript; charset=utf-8",
+    "/manifest.webmanifest": "application/manifest+json",
+    "/icon.svg": "image/svg+xml",
+    "/icon-192.png": "image/png",
+    "/icon-512.png": "image/png",
+    "/apple-touch-icon.png": "image/png",
 }
 HEADERS = {
     "Cache-Control": "no-store",
@@ -105,7 +110,7 @@ class Handler(BaseHTTPRequestHandler):
         path = url.path
         if path == "/":
             path = "/index.html"
-        if path in STATIC:  # the app itself: four fixed files, nothing else is ever served from disk
+        if path in STATIC:  # the app itself: a fixed list of files, nothing else is ever served from disk
             return self.reply(200, (ROOT / path[1:]).read_bytes(), STATIC[path])
         if path != "/api/data":
             return self.reply(404)

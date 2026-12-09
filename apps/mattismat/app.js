@@ -1,5 +1,5 @@
 /* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
-const VERSION = '2.4.1',
+const VERSION = '3.0.0',
   UPDATED = '2026-12-09';
 /* each account has its own storage on this device */
 const USER = (() => {
@@ -74,6 +74,7 @@ const norm = d => {
       }
     ];
   if (!Array.isArray(d.weights)) d.weights = [];
+  if (!Array.isArray(d.water)) d.water = [];
   delete d.goal;
   delete d.pgoal;
   return d;
@@ -106,19 +107,25 @@ const slotNow = () => {
   return h < 11 ? 'Breakfast' : h < 15 ? 'Lunch' : h < 21 ? 'Dinner' : 'Snacks';
 };
 const food = id => S.foods.find(f => f.id === id);
-/* ===== Tab icons and the Weight tab ===== */
+/* ===== Tab icons, Progress tab (Week summary and Weight) ===== */
 /* tab icons: used instead of words on narrow screens, where only the open tab shows its name */
 const ICON = {
   Today: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   Meals: '<path d="M3 12h18a9 9 0 0 1-18 0z"/><path d="M9 3.5v3M12 3v4M15 3.5v3"/>',
   Ingredients:
     '<path d="M12 7C7 5 4 8 4 13c0 4 3 8 8 8s8-4 8-8c0-5-3-8-8-6z"/><path d="M12 7c0-2 1-3 3-4"/>',
-  Weight:
-    '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 10a4 4 0 0 1 8 0z"/><path d="M12 10l2-2.5"/>',
+  Progress: '<path d="M3 20h18"/><path d="M7 20v-6M12 20V5M17 20v-9"/>',
   Settings:
     '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
 };
-let wr = 90;
+let wr = 90,
+  pv = 'Week',
+  wk = null; /* Monday of the week shown in the Week summary; null means this week */
+try {
+  if (localStorage.getItem('mattismat.pview') === 'Weight') pv = 'Weight';
+} catch (e) {}
+const monday = d => shift(d, -((new Date(d + 'T12:00').getDay() + 6) % 7));
+const wview = () => tab === 'Progress' && pv === 'Weight';
 const wsorted = () => [...S.weights].sort((a, b) => (a.date < b.date ? -1 : 1));
 const dnum = s => Math.round(new Date(s + 'T12:00').getTime() / 864e5);
 const dfmt = (s, y) =>
@@ -141,13 +148,22 @@ const wchange = (ws, days) => {
   });
   return p ? l.kg - p.kg : null;
 };
-/* One line, 2px; markers with a 2px surface ring; hover/touch shows the nearest weigh-in. Sized to its box, redrawn on resize. */
+/* average of the weigh-ins in the 7 days up to and including date */
+const wavg = (ws, date) => {
+  const lo = shift(date, -6),
+    a = ws.filter(w => w.date >= lo && w.date <= date);
+  return a.length ? a.reduce((t, w) => t + w.kg, 0) / a.length : null;
+};
+/* Weigh-ins are small grey markers with a faint line; the 7-day average is the accent line (from three weigh-ins on); the goal weight is a dashed line when it is near the data. Hover or touch shows the nearest weigh-in. Sized to its box, redrawn on resize. */
 function drawChart() {
   const box = $('#wchart');
   if (!box) return;
   const all = wsorted(),
     from = wr ? shift(iso(new Date()), -wr) : '0000',
-    ws = all.filter(w => w.date >= from);
+    ws = all.filter(w => w.date >= from),
+    tw = goalOn(iso(new Date())).tw,
+    leg = $('#wleg');
+  if (leg) leg.innerHTML = '';
   if (!ws.length) {
     box.innerHTML =
       '<div class="mut empty">' +
@@ -170,8 +186,16 @@ function drawChart() {
     x0--;
     x1++;
   }
-  let lo = Math.min(...ws.map(w => w.kg)),
-    hi = Math.max(...ws.map(w => w.kg));
+  const showAvg = ws.length >= 3,
+    avgs = ws.map(w => wavg(all, w.date));
+  let lo = Math.min(...ws.map(w => w.kg), ...(showAvg ? avgs : [])),
+    hi = Math.max(...ws.map(w => w.kg), ...(showAvg ? avgs : []));
+  /* the goal weight only joins the chart when it is within 5 kg of the data, so a far goal does not flatten the trend */
+  const showGoal = tw > 0 && tw > lo - 5 && tw < hi + 5;
+  if (showGoal) {
+    lo = Math.min(lo, tw);
+    hi = Math.max(hi, tw);
+  }
   if (hi - lo < 1) {
     lo -= 0.5;
     hi += 0.5;
@@ -181,7 +205,14 @@ function drawChart() {
   hi = Math.ceil(hi / step) * step;
   const X = d => ml + ((dnum(d) - x0) / (x1 - x0)) * (W - ml - mr),
     Y = k => mt + ((hi - k) / (hi - lo)) * (H - mt - mb);
-  const pts = ws.map(w => ({date: w.date, kg: w.kg, x: X(w.date), y: Y(w.kg)})),
+  const pts = ws.map((w, i) => ({
+      date: w.date,
+      kg: w.kg,
+      avg: avgs[i],
+      x: X(w.date),
+      y: Y(w.kg),
+      ay: Y(avgs[i])
+    })),
     ticks = [];
   for (let v = lo; v <= hi + 1e-9; v += step) ticks.push(v);
   const mid = new Date((x0 + (x1 - x0) / 2) * 864e5 + 432e5),
@@ -192,14 +223,19 @@ function drawChart() {
     ...(W >= 380 && x1 - x0 >= 4 ? [[X(midS), 'middle', midS]] : []),
     [W - mr, 'end', ws[ws.length - 1].date]
   ];
-  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight from ${kg(ws[0].kg)} kg on ${dfmt(ws[0].date)} to ${kg(last.kg)} kg on ${dfmt(last.date)}, ${ws.length} weigh-ins">
+  const path = key => pts.map((p, i) => (i ? 'L' : 'M') + r(p.x) + ' ' + r(p[key])).join('');
+  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight from ${kg(ws[0].kg)} kg on ${dfmt(ws[0].date)} to ${kg(last.kg)} kg on ${dfmt(last.date)}, ${ws.length} weigh-ins${showAvg ? ', 7-day average ' + kg(last.avg) + ' kg' : ''}${showGoal ? ', goal ' + kg(tw) + ' kg' : ''}">
  ${ticks.map(v => `<line x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${ml - 8}" y="${Y(v) + 4}" text-anchor="end" fill="var(--mut)" font-size="11">${r(v)}</text>`).join('')}
  ${xl.map(([x, a, d]) => `<text x="${x}" y="${H - 6}" text-anchor="${a}" fill="var(--mut)" font-size="11">${dfmt(d)}</text>`).join('')}
- <path d="${pts.map((p, i) => (i ? 'L' : 'M') + r(p.x) + ' ' + r(p.y)).join('')}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
- ${pts.length <= 45 ? pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>`).join('') : ''}
- <text x="${Math.min(last.x, W - mr - 8)}" y="${last.y - 11}" text-anchor="${last.x > W - mr - 24 ? 'end' : 'middle'}" fill="var(--fg)" stroke="var(--card)" stroke-width="4" paint-order="stroke" font-size="12" font-weight="600">${kg(last.kg)}</text>
- <g id="wh" hidden><line y1="${mt - 6}" y2="${H - mb}" stroke="var(--mut)" stroke-dasharray="3 3"/><circle r="6" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/></g>
+ ${showGoal ? `<line x1="${ml}" x2="${W - mr}" y1="${Y(tw)}" y2="${Y(tw)}" stroke="var(--mut)" stroke-width="2" stroke-dasharray="6 5"/><text x="${W - mr}" y="${Y(tw) - 6}" text-anchor="end" fill="var(--mut)" stroke="var(--card)" stroke-width="4" paint-order="stroke" font-size="11">Goal ${kg(tw)}</text>` : ''}
+ <path d="${path('y')}" fill="none" stroke="var(--mut)" stroke-opacity=".45" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+ ${pts.length <= 60 ? pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--mut)" stroke="var(--card)" stroke-width="2"/>`).join('') : ''}
+ ${showAvg ? `<path d="${path('ay')}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+ <text x="${Math.min(last.x, W - mr - 8)}" y="${(showAvg ? Math.min(last.y, last.ay) : last.y) - 11}" text-anchor="${last.x > W - mr - 24 ? 'end' : 'middle'}" fill="var(--fg)" stroke="var(--card)" stroke-width="4" paint-order="stroke" font-size="12" font-weight="600">${kg(showAvg ? last.avg : last.kg)}</text>
+ <g id="wh" hidden><line y1="${mt - 6}" y2="${H - mb}" stroke="var(--mut)" stroke-dasharray="3 3"/><circle r="6" fill="var(--mut)" stroke="var(--card)" stroke-width="2"/></g>
  <rect x="${ml}" y="0" width="${W - ml}" height="${H}" fill="transparent"/></svg><div id="wtip" class="tip" hidden></div>`;
+  if (leg)
+    leg.innerHTML = `<span><i class="lg dot"></i>Weigh-in</span>${showAvg ? '<span><i class="lg line"></i>7-day average</span>' : ''}${showGoal ? '<span><i class="lg dash"></i>Goal</span>' : ''}`;
   const svg = box.querySelector('svg'),
     tip = $('#wtip'),
     hv = svg.querySelector('#wh'),
@@ -219,9 +255,14 @@ function drawChart() {
     dot.setAttribute('cx', p.x);
     dot.setAttribute('cy', p.y);
     tip.textContent =
-      dfmt(p.date, 1) + ': ' + kg(p.kg) + ' kg' + (q ? ' (' + signed(p.kg - q.kg) + ')' : '');
+      dfmt(p.date, 1) +
+      ': ' +
+      kg(p.kg) +
+      ' kg' +
+      (q ? ' (' + signed(p.kg - q.kg) + ')' : '') +
+      (showAvg ? ' · avg ' + kg(p.avg) : '');
     tip.hidden = false;
-    tip.style.left = Math.min(W - 70, Math.max(70, p.x)) + 'px';
+    tip.style.left = Math.min(W - 90, Math.max(90, p.x)) + 'px';
     tip.style.top = (p.y > mt + 30 ? p.y - 40 : p.y + 14) + 'px';
   };
   svg.addEventListener('pointermove', show);
@@ -232,7 +273,7 @@ function drawChart() {
   });
 }
 addEventListener('resize', () => {
-  if (tab === 'Weight') drawChart();
+  if (wview()) drawChart();
 });
 const goalOn = d => {
   let c = null,
@@ -243,14 +284,41 @@ const goalOn = d => {
   });
   return c || first;
 };
-function setGoal(kcal, p, from, bulk) {
+/* A period holds kcal and protein, and optionally: bulk (reach at least), w (water goal in ml; having w at all means water tracking is on, 0 means no goal) and tw (goal weight, kg). */
+const goalObj = (from, kcal, p, bulk, w, tw) => ({
+  id: from,
+  from,
+  kcal,
+  p,
+  ...(bulk ? {bulk: true} : {}),
+  ...(w !== undefined ? {w} : {}),
+  ...(tw ? {tw} : {})
+});
+function setGoal(kcal, p, from, bulk, w, tw) {
   const cur = goalOn(from);
-  if (cur.kcal === kcal && cur.p === p && !!cur.bulk === !!bulk) return false;
-  S.goals = S.goals
-    .filter(g => g.id !== from)
-    .concat({id: from, from, kcal, p, ...(bulk ? {bulk: true} : {})});
+  if (
+    cur.kcal === kcal &&
+    cur.p === p &&
+    !!cur.bulk === !!bulk &&
+    cur.w === w &&
+    (cur.tw || 0) === (tw || 0)
+  )
+    return false;
+  S.goals = S.goals.filter(g => g.id !== from).concat(goalObj(from, kcal, p, bulk, w, tw));
   return true;
 }
+/* Water is optional: the card shows on a day when that day's goal period tracks water, or when water was logged that day. One total per date. */
+const waterOf = d => (S.water.find(x => x.date === d) || {ml: 0}).ml;
+const waterOn = d => goalOn(d).w !== undefined || S.water.some(x => x.date === d);
+const setWater = (d, ml) => {
+  S.water = S.water.filter(x => x.date !== d);
+  if (ml > 0) S.water.push({id: d, date: d, ml});
+};
+const waterCard = d => {
+  const ml = waterOf(d),
+    g = goalOn(d).w || 0;
+  return `<div class="card water"><div class="row between"><b>Water</b><span class="mut">${ml}${g ? ' / ' + g : ''} ml</span></div>${g ? `<div class="bar"><i class="${ml >= g ? 'ok' : ''}" style="width:${Math.min(100, (ml / g) * 100)}%"></i></div>` : ''}<div class="row"><button data-a="wateradd" data-v="250">+250</button><button data-a="wateradd" data-v="500">+500</button><button data-a="wateredit">Edit total</button></div></div>`;
+};
 /* a period is either "stay under" (cutting: green at or under the goal) or "reach at least" (bulking: green at or over it) */
 const goalText = G => (G.bulk ? 'Goal at least ' + G.kcal + ' kcal' : 'Goal ' + G.kcal + ' kcal');
 const typeSel = (id, bulk) =>
@@ -376,6 +444,87 @@ const dayName = () => {
         });
 };
 /* ===== Rendering the tabs ===== */
+/* ===== Week summary (Progress tab) ===== */
+const thisMonday = () => monday(iso(new Date()));
+function weekDays(mon) {
+  const now = iso(new Date());
+  return [0, 1, 2, 3, 4, 5, 6].map(n => {
+    const d = shift(mon, n),
+      es = S.log.filter(e => e.date === d),
+      t = sum(es),
+      G = goalOn(d),
+      k = Math.round(t.kcal);
+    return {
+      d,
+      G,
+      k,
+      t,
+      logged: es.length > 0,
+      past: d <= now,
+      met: es.length > 0 && !(G.bulk ? k < G.kcal : k > G.kcal),
+      ml: waterOf(d)
+    };
+  });
+}
+const avgOf = (a, f) => (a.length ? a.reduce((t, x) => t + f(x), 0) / a.length : 0);
+function weekView(mon) {
+  const days = weekDays(mon),
+    lg = days.filter(x => x.logged),
+    past = days.filter(x => x.past),
+    ws = wsorted(),
+    avgK = Math.round(avgOf(lg, x => x.k)),
+    prevLg = weekDays(shift(mon, -7)).filter(x => x.logged),
+    prevK = Math.round(avgOf(prevLg, x => x.k)),
+    onGoal = lg.filter(x => x.met).length,
+    top = Math.max(1, ...days.map(x => Math.max(x.k, x.G.kcal))),
+    wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    pg = days.map(x => x.G.p).find(Boolean) || 0,
+    waterDays = days.filter(x => x.ml > 0),
+    trackW = days.some(x => x.G.w !== undefined) || waterDays.length > 0,
+    wGoal = days.find(x => x.G.w)?.G.w || 0;
+  const before = [...ws].reverse().find(w => w.date < mon),
+    inWeek = ws.filter(w => w.date >= mon && w.date <= shift(mon, 6)),
+    wlast = inWeek[inWeek.length - 1],
+    wfrom = before || inWeek[0];
+  const label =
+    (mon === thisMonday() ? 'This week' : mon === shift(thisMonday(), -7) ? 'Last week' : '') +
+    (mon === thisMonday() || mon === shift(thisMonday(), -7) ? ' · ' : '') +
+    dfmt(mon) +
+    ' – ' +
+    dfmt(shift(mon, 6));
+  return `<div class="ph"><h2>Progress</h2>${pvChips()}</div>
+ <div class="row between wknav"><button data-a="wkmove" data-v="-1" aria-label="Previous week">‹</button><b>${label}</b><button data-a="wkmove" data-v="1" aria-label="Next week" ${mon >= thisMonday() ? 'disabled' : ''}>›</button></div>
+ <div class="card span"><h3>Calories</h3>
+  ${
+    lg.length
+      ? `<div><span class="big">${avgK}</span> kcal a day</div><div class="mut">${lg.length} of ${Math.max(past.length, lg.length)} days logged · ${onGoal} on goal${prevLg.length ? ' · ' + (avgK - prevK >= 0 ? '+' : '−') + Math.abs(avgK - prevK) + ' kcal a day vs the week before' : ''}</div>`
+      : '<div class="mut">Nothing logged this week.</div>'
+  }
+  <div class="wbars">${days
+    .map(
+      (x, i) =>
+        `<button data-a="wkday" data-v="${x.d}" aria-label="${wd[i]} ${dfmt(x.d)}: ${x.logged ? x.k + ' of ' + x.G.kcal + ' kcal' : 'nothing logged'}" title="${x.logged ? x.k + ' of ' + x.G.kcal + ' kcal' : 'Nothing logged'}"><span class="col"><i class="b ${x.logged ? (x.met ? 'met' : 'missed') : ''}" style="height:${x.logged ? Math.max(3, (x.k / top) * 100) : 0}%"></i><i class="gt" style="bottom:${(x.G.kcal / top) * 100}%"></i></span><span>${wd[i]}</span><small>${x.logged ? x.k : '–'}</small></button>`
+    )
+    .join('')}</div>
+  <div class="mut">The dashed tick is the goal of that day. ${lg.length && days.some(x => x.G.bulk) ? 'Green is reached, red is below the goal.' : 'Green is within the goal, red is over it.'} Tap a day to open it.</div></div>
+ <div class="card"><h3>Macros, daily average</h3>${
+   lg.length
+     ? `<div class="macros"><div><b style="color:var(--p)">${r(avgOf(lg, x => x.t.p))} g</b><span class="mut">Protein${pg ? ' / ' + pg : ''}</span></div><div><b style="color:var(--c)">${r(avgOf(lg, x => x.t.c))} g</b><span class="mut">Carbs</span></div><div><b style="color:var(--f)">${r(avgOf(lg, x => x.t.f))} g</b><span class="mut">Fat</span></div></div>${pg ? `<div class="mut">Protein goal reached on ${lg.filter(x => x.t.p >= (x.G.p || Infinity)).length} of ${lg.length} logged days.</div>` : ''}`
+     : '<div class="mut">Nothing logged this week.</div>'
+ }</div>
+ ${
+   trackW
+     ? `<div class="card"><h3>Water</h3>${waterDays.length ? `<div><span class="big">${Math.round(avgOf(waterDays, x => x.ml))}</span> ml a day</div><div class="mut">${waterDays.length} days logged${wGoal ? ' · goal reached on ' + waterDays.filter(x => x.ml >= (x.G.w || Infinity)).length : ''}</div>` : '<div class="mut">No water logged this week.</div>'}</div>`
+     : ''
+ }
+ <div class="card"><h3>Weight</h3>${
+   wlast
+     ? `<div><span class="big">${wfrom && wfrom !== wlast ? signed(wlast.kg - wfrom.kg) : kg(wlast.kg)}</span> kg</div><div class="mut">${wfrom && wfrom !== wlast ? kg(wfrom.kg) + ' on ' + dfmt(wfrom.date) + ' to ' + kg(wlast.kg) + ' on ' + dfmt(wlast.date) : 'Weighed ' + kg(wlast.kg) + ' kg on ' + dfmt(wlast.date) + '. No earlier weigh-in to compare with.'}</div>`
+     : '<div class="mut">No weigh-ins this week. Add one under Weight.</div>'
+ }</div>`;
+}
+const pvChips = () =>
+  `<div class="chips wr pv">${['Week', 'Weight'].map(v => `<button data-a="pview" data-v="${v}" class="${pv === v ? 'on' : ''}">${v}</button>`).join('')}</div>`;
 function render() {
   const today = S.log.filter(e => e.date === day),
     t = sum(today),
@@ -402,6 +551,7 @@ function render() {
  <div class="row between mut"><span>${Math.round(t.kcal)} eaten</span><span>${goalText(G)}</span></div>
  <div class="macros"><div><b style="color:var(--p)">${r(t.p)} g</b><span class="mut">Protein${G.p ? ' / ' + G.p : ''}</span></div><div><b style="color:var(--c)">${r(t.c)} g</b><span class="mut">Carbs</span></div><div><b style="color:var(--f)">${r(t.f)} g</b><span class="mut">Fat</span></div></div></div>
  <button id="addbtn" class="go" data-a="open">Add meal to ${dayName()}</button>
+ ${waterOn(day) ? waterCard(day) : ''}
  </div><div class="log">${SLOTS.map(s => {
    const es = today.filter(e => e.slot === s);
    return `<div class="card slot"><div class="row between"><h3>${s}</h3><span class="mut">${Math.round(sum(es).kcal)} kcal</span></div>
@@ -422,7 +572,7 @@ function render() {
     'Create an ingredient',
     'No saved ingredients yet.'
   )}`;
-  {
+  if (pv === 'Weight') {
     const ws = wsorted(),
       last = ws[ws.length - 1],
       ch = days => {
@@ -430,13 +580,13 @@ function render() {
         return c === null ? '–' : signed(c);
       },
       desc = [...ws].reverse().slice(0, 60);
-    views.Weight = `<h2>Weight</h2>
+    views.Progress = `<div class="ph"><h2>Progress</h2>${pvChips()}</div>
  <div class="side"><div class="card"><h3>Weigh-in</h3>
   <div class="grid"><label>Weight, kg<input id="wkg" inputmode="decimal" autocomplete="off" placeholder="${last ? kg(last.kg) : '0.0'}"></label><label>Date<input id="wdate" type="date" value="${now}" max="${now}"></label></div>
   <button class="go" data-a="wsave">Save weight</button></div>
   <div class="card"><h3>Now</h3>${
     last
-      ? `<div><span class="big">${kg(last.kg)}</span> kg</div><div class="mut">Weighed ${dfmt(last.date, 1)}</div>
+      ? `<div><span class="big">${kg(last.kg)}</span> kg</div><div class="mut">Weighed ${dfmt(last.date, 1)}${wavg(ws, last.date) !== null && ws.filter(w => w.date > shift(last.date, -7)).length > 1 ? ' · 7-day average ' + kg(wavg(ws, last.date)) : ''}${goalOn(now).tw ? ' · goal ' + kg(goalOn(now).tw) + ' (' + (Math.abs(last.kg - goalOn(now).tw) < 0.05 ? 'reached' : kg(Math.abs(last.kg - goalOn(now).tw)) + ' kg ' + (last.kg > goalOn(now).tw ? 'to lose' : 'to gain')) + ')' : ''}</div>
   <div class="macros"><div><b>${ch(7)}</b><span class="mut">7 days</span></div><div><b>${ch(30)}</b><span class="mut">30 days</span></div><div><b>${ws.length > 1 ? signed(last.kg - ws[0].kg) : '–'}</b><span class="mut">Since ${dfmt(ws[0].date)}</span></div></div>`
       : '<div class="mut">No weigh-ins yet. Save your first weight above.</div>'
   }</div></div>
@@ -450,7 +600,7 @@ function render() {
      ([n, l]) =>
        `<button data-a="wrange" data-v="${n}" class="${wr === n ? 'on' : ''}">${l}</button>`
    )
-   .join('')}</div></div><div id="wchart"></div></div>
+   .join('')}</div></div><div id="wchart"></div><div id="wleg" class="legend"></div></div>
   <div class="card slot"><h3>History</h3>${
     desc.length
       ? `<div class="ents">${desc
@@ -462,13 +612,15 @@ function render() {
           .join('')}</div>${ws.length > 60 ? '<div class="mut">Showing the latest 60.</div>' : ''}`
       : '<div class="mut">Your weigh-ins are listed here. Tap one to change it.</div>'
   }</div></div>`;
-  }
+  } else views.Progress = weekView(wk || thisMonday());
   views.Settings = `<h2>Settings</h2>
- <div class="card"><div class="row between"><h3>Goals</h3><button class="link" data-a="goals">History</button></div><div class="grid"><label>Daily kcal<input id="goal" inputmode="numeric" value="${goalOn(now).kcal}"></label><label>Protein g<input id="pgoal" inputmode="numeric" value="${goalOn(now).p || ''}"></label></div>${typeSel('#gtype', goalOn(now).bulk)}<div class="mut">A new goal starts today. Earlier days keep the goal they had. For a past goal, open History.</div></div>
- <div class="card"><h3>Your data</h3><div class="mut">Stored only in this browser. Export a backup now and then.</div>
+ <div class="card"><div class="row between"><h3>Goals</h3><button class="link" data-a="goals">History</button></div><div class="grid"><label>Daily kcal<input id="goal" inputmode="numeric" value="${goalOn(now).kcal}"></label><label>Protein g<input id="pgoal" inputmode="numeric" value="${goalOn(now).p || ''}"></label></div>${typeSel('#gtype', goalOn(now).bulk)}<label>Goal weight, kg (optional)<input id="twgoal" inputmode="decimal" value="${goalOn(now).tw || ''}"></label><div class="mut">A new goal starts today. Earlier days keep the goal they had. For a past goal, open History.</div></div>
+ <div class="card"><h3>Water</h3><label class="chk"><input type="checkbox" id="wtrack" ${goalOn(now).w !== undefined ? 'checked' : ''}>Track water on the Today tab</label>${goalOn(now).w !== undefined ? `<label>Daily water goal, ml (optional)<input id="wgoal" inputmode="numeric" value="${goalOn(now).w || ''}"></label>` : ''}<div class="mut">Optional. Turn it off and the water card leaves Today; what you logged stays saved.</div></div>
+ <div class="card"><h3>Your data</h3><div class="mut">Stored only in this browser. Export a backup now and then.</div><div class="mut" id="lastsync"></div>
  <div class="row"><button data-a="csv">Export for Simple Calories</button><button data-a="json">Back up everything</button></div>
  <label>Import a CSV or backup file<input id="file" type="file" accept=".csv,.json,text/csv,application/json"></label><textarea id="out" hidden rows="6" style="width:100%"></textarea></div>`;
-  $('#app').className = tab.toLowerCase();
+  $('#app').className =
+    tab === 'Progress' ? (pv === 'Weight' ? 'weight' : 'summary') : tab.toLowerCase();
   $('#app').innerHTML = views[tab];
   $('nav').innerHTML = Object.keys(views)
     .map(
@@ -476,7 +628,7 @@ function render() {
         `<button data-a="tab" data-v="${v}" aria-label="${v}" title="${v}" ${v === tab ? 'class="on" aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[v]}</svg><span>${v}</span></button>`
     )
     .join('');
-  if (tab === 'Weight') drawChart();
+  if (wview()) drawChart();
 }
 
 /* ===== Add and edit screens (sheet) ===== */
@@ -572,6 +724,11 @@ function sheet() {
   <label>Or pick a saved ingredient<select id="ing"><option value="">Choose one</option>${S.foods.map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select></label>
   ${ui.manage ? '' : stepper('Servings', ui.mult ?? '1')}<div id="prev"></div>${ui.manage ? `<button class="go" data-a="savemeal">Save meal</button>${ui.mid ? '<button data-a="delmeal">Delete meal</button>' : ''}` : `<button class="go" data-a="logmeal">Add to ${dayName()}</button><button data-a="savemeal">${ui.mid ? 'Save changes to meal' : 'Save to saved meals'}</button>`}</div>`;
   }
+  if (ui.v === 'water') {
+    h =
+      head('Water for ' + dayName()) +
+      `<div class="card"><label>Total for the day, ml<input id="wml" inputmode="numeric" autocomplete="off" value="${waterOf(day) || ''}"></label><div class="mut">Set the whole day's total. Leave it empty to clear it.</div><button class="go" data-a="watersave">Save total</button></div>`;
+  }
   if (ui.v === 'goals') {
     const gs = [...S.goals].sort((a, b) => (a.from < b.from ? 1 : -1)),
       now = iso(new Date());
@@ -618,6 +775,22 @@ function results() {
       .slice(0, 8);
   const sec = (t, a) =>
     a.length ? `<div class="card"><h3>${t}</h3><div>${a.join('')}</div></div>` : '';
+  /* the last few saved meals and ingredients you logged (not favourites, which are listed first anyway); hidden while searching */
+  const recent = [];
+  if (!q) {
+    const used = new Set();
+    [...S.log]
+      .reverse()
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+      .forEach(e => {
+        const m = e.mid && S.meals.find(x => x.id === e.mid),
+          f = !m && e.fid && food(e.fid),
+          it = m || f;
+        if (!it || it.fav || used.has(it.id) || recent.length >= 5) return;
+        used.add(it.id);
+        recent.push(m ? mrow('meal', m) : frow('pick', f));
+      });
+  }
   return (
     sec(
       'Favourites',
@@ -626,6 +799,7 @@ function results() {
         .map(m => mrow('meal', m))
         .concat(S.foods.filter(x => x.fav && ok(x)).map(x => frow('pick', x)))
     ) +
+      sec('Recent', recent) +
       sec(
         'Saved meals',
         S.meals.filter(m => !m.fav && ok(m)).map(m => mrow('meal', m))
@@ -1322,7 +1496,14 @@ function importSimple(H, rows) {
       S.log.push(...add);
       S.weights.push(...wfound);
       if (goal)
-        setGoal(goal, goalOn(iso(new Date())).p, iso(new Date()), goalOn(iso(new Date())).bulk);
+        setGoal(
+          goal,
+          goalOn(iso(new Date())).p,
+          iso(new Date()),
+          goalOn(iso(new Date())).bulk,
+          goalOn(iso(new Date())).w,
+          goalOn(iso(new Date())).tw
+        );
     }
   );
 }
@@ -1338,11 +1519,16 @@ function importText(t) {
         from: g.from,
         kcal: Math.round(num(g.kcal)) || 2000,
         p: Math.round(num(g.p)),
-        ...(g.bulk ? {bulk: true} : {})
+        ...(g.bulk ? {bulk: true} : {}),
+        ...(g.w === undefined || g.w === null ? {} : {w: Math.round(num(g.w))}),
+        ...(num(g.tw) > 0 ? {tw: num(g.tw)} : {})
       }));
     d.weights = d.weights
       .filter(w => w.date && num(w.kg))
       .map(w => ({id: w.date, date: w.date, kg: num(w.kg)}));
+    d.water = d.water
+      .filter(w => w.date && num(w.ml) > 0)
+      .map(w => ({id: w.date, date: w.date, ml: Math.round(num(w.ml))}));
     d.foods.concat(d.log).forEach(x => M.forEach(m => (x[m] = num(x[m]))));
     d.meals.forEach(m =>
       m.items.forEach(i => {
@@ -1423,10 +1609,11 @@ Object.assign(A, {
     if (!/^\d{4}-\d\d-\d\d$/.test(d) || d <= BEGIN || !k)
       return toast('Pick a date and enter the kcal goal');
     const bulk = $('#gb').value === 'bulk';
+    const inherit = goalOn(d);
     change('Goal from ' + dfmt(d, 1) + ': ' + k + ' kcal', () => {
       S.goals = S.goals
         .filter(g => g.id !== d)
-        .concat({id: d, from: d, kcal: k, p, ...(bulk ? {bulk: true} : {})});
+        .concat(goalObj(d, k, p, bulk, inherit.w, inherit.tw));
     });
     sheet();
   },
@@ -1436,6 +1623,38 @@ Object.assign(A, {
         S.goals = S.goals.filter(g => g.id !== v);
       });
     sheet();
+  },
+  pview: v => {
+    pv = v === 'Weight' ? 'Weight' : 'Week';
+    try {
+      localStorage.setItem('mattismat.pview', pv);
+    } catch (e) {}
+    render();
+    scrollTo(0, 0);
+  },
+  wkmove: v => {
+    const n = shift(wk || thisMonday(), 7 * +v);
+    wk = n >= thisMonday() ? null : n;
+    render();
+  },
+  wkday: v => {
+    day = v;
+    month = null;
+    tab = 'Today';
+    render();
+    scrollTo(0, 0);
+  },
+  wateradd: v => change('Added ' + v + ' ml of water', () => setWater(day, waterOf(day) + +v)),
+  wateredit: () => {
+    ui = {v: 'water'};
+    sheet();
+  },
+  watersave: () => {
+    const raw = $('#wml').value.trim(),
+      ml = Math.round(num(raw));
+    if (ml < 0 || ml > 20000) return toast("Enter the day's total in ml, for example 1500");
+    close();
+    change(ml ? 'Water saved: ' + ml + ' ml' : 'Water cleared', () => setWater(day, ml));
   },
   wrange: v => {
     wr = +v;
@@ -1496,11 +1715,16 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', async e => {
   const t = e.target;
-  if (t.id === 'goal' || t.id === 'pgoal' || t.id === 'gtype') {
-    const k = Math.round(num($('#goal').value)),
-      p = Math.round(num($('#pgoal').value));
+  if (['goal', 'pgoal', 'gtype', 'twgoal', 'wtrack', 'wgoal'].includes(t.id)) {
+    const now = iso(new Date()),
+      k = Math.round(num($('#goal').value)),
+      p = Math.round(num($('#pgoal').value)),
+      tw = Math.round(num($('#twgoal').value) * 10) / 10,
+      w = $('#wtrack').checked
+        ? Math.round(num($('#wgoal') ? $('#wgoal').value : goalOn(now).w)) || 0
+        : undefined;
     if (!k) toast('Enter a daily kcal goal');
-    else if (setGoal(k, p, iso(new Date()), $('#gtype').value === 'bulk')) save();
+    else if (setGoal(k, p, now, $('#gtype').value === 'bulk', w, tw > 0 ? tw : undefined)) save();
     render();
   }
   if (t.id === 'wdate') {
@@ -1518,7 +1742,7 @@ document.addEventListener('change', async e => {
       const bulk = row.querySelector('.gb').value === 'bulk';
       S.goals = S.goals
         .filter(x => x.id !== g.id && x.id !== d)
-        .concat({id: d, from: d, kcal: k, p, ...(bulk ? {bulk: true} : {})});
+        .concat(goalObj(d, k, p, bulk, g.w, g.tw));
       save();
       render();
     }
@@ -1570,6 +1794,29 @@ render();
 
 /* Sync with server.py. Three-way merge per item, so offline changes from two devices are both kept. */
 const SYNC = 'mattismat.sync.' + (USER || 'nobody');
+const SYNCED = 'mattismat.synced.' + (USER || 'nobody');
+let syncedAt = 0;
+try {
+  syncedAt = +localStorage.getItem(SYNCED) || 0;
+} catch (e) {}
+const ago = t => {
+  if (!t) return 'not yet';
+  const m = Math.floor((Date.now() - t) / 60000),
+    d = new Date(t),
+    hm = d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
+  return m < 1
+    ? 'just now'
+    : m < 60
+      ? m + ' min ago'
+      : iso(d) === iso(new Date())
+        ? 'today at ' + hm
+        : dfmt(iso(d)) + ' at ' + hm;
+};
+const showSynced = () => {
+  const e = $('#lastsync');
+  if (e)
+    e.textContent = 'Last synced ' + ago(syncedAt) + (offline ? ' · server not reachable' : '');
+};
 let base = seed(),
   busy = false,
   again = false,
@@ -1587,7 +1834,7 @@ const setBase = d => {
 };
 function merge(b, l, s) {
   const out = {};
-  ['foods', 'meals', 'log', 'goals', 'weights'].forEach(k => {
+  ['foods', 'meals', 'log', 'goals', 'weights', 'water'].forEach(k => {
     const map = a => new Map(a.map(x => [x.id, x])),
       B = map(b[k]),
       L = map(l[k]),
@@ -1652,7 +1899,12 @@ async function sync() {
       else if (put.status === 403) return location.reload();
       else throw 0;
     }
+    syncedAt = Date.now();
+    try {
+      localStorage.setItem(SYNCED, String(syncedAt));
+    } catch (e) {}
     status(false);
+    showSynced();
   } catch (e) {
     status(true);
   } finally {
@@ -1681,6 +1933,7 @@ render = () => {
     e.textContent.startsWith('Stored only')
   );
   if (note) note.textContent = 'Synced with your server. Export a backup now and then.';
+  showSynced();
   if (offline)
     $('#app').insertAdjacentHTML(
       'afterbegin',
@@ -1693,6 +1946,7 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('online', sync);
 setInterval(() => {
   if (!document.hidden) sync();
+  showSynced();
 }, 15000);
 /* accounts */
 let locked = false;
@@ -1798,7 +2052,7 @@ A.logout = async () => {
   }
   locked = true;
   try {
-    [KEY, SYNC, 'mattismat.user'].forEach(k => localStorage.removeItem(k));
+    [KEY, SYNC, SYNCED, 'mattismat.user'].forEach(k => localStorage.removeItem(k));
   } catch (e) {}
   location.reload();
 };

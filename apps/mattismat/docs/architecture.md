@@ -17,7 +17,7 @@
 First half of `app.js`: the app.
 
 - `seed()` defaults for a new install
-- `render()` the five tabs (Today, Meals, Ingredients, Weight, Settings); `calendar()` week and month views
+- `render()` the five tabs (Today, Meals, Ingredients, Progress, Settings); Progress has a Week summary (`weekView()`) and the Weight view (`drawChart()`); the Week summary reads the same data as the calendar, so a day counts as on goal by the goal period of that day; `calendar()` week and month views
 - `sheet()` the add and edit screens, driven by the `ui` object (`ui.manage` means opened from Meals or Ingredients)
 - `A` object: every button action, wired through `data-a` attributes
 - `change(message, fn)` mutate, save, re-render, offer undo
@@ -28,8 +28,10 @@ Second half of `app.js`: sync and accounts. It wraps `save` and `render`. The ac
 ## Data model
 
 ```text
-{ goals:   [{id, from: "YYYY-MM-DD", kcal, p, bulk?}],   // periods; id = from; bulk: true = reach at least, absent = stay under; a day uses the latest period with from <= day, the earliest one if none; "1970-01-01" is the start
+{ goals:   [{id, from: "YYYY-MM-DD", kcal, p, bulk?, w?, tw?}],   // periods; id = from; bulk: true = reach at least, absent = stay under; a day uses the latest period with from <= day, the earliest one if none; "1970-01-01" is the start
   weights: [{id, date: "YYYY-MM-DD", kg}],          // id = date, one per date
+  water:   [{id, date: "YYYY-MM-DD", ml}],          // id = date, one total per day; shown when the day's goal period has w (0 = tracking without a goal) or the day has water
+  // goal fields: w = daily water goal in ml (present means tracking is on), tw = goal weight in kg
   foods: [{id, fav?, name, basis: "100g"|"100ml"|"unit", unit, grams, kcal, p, c, f}],   // "Ingredients" in the UI; grams = g or ml in one unit
   meals: [{id, fav?, name, items: [ {fid, amt, mode: "g"|"ml"|"unit"} | {name, kcal, p, c, f} ]}],
   log:   [{id, date: "YYYY-MM-DD", slot, name, detail, kcal, p, c, f, fid?, mid?, mult?, per?, amt?, mode?, t?}] }
@@ -59,7 +61,7 @@ Account files are changed only inside `auth.guard()` (thread lock plus a file lo
 
 The client does a three-way merge per item (last synced copy, local, server), then writes back. It runs after changes, when the app becomes visible, when the network returns and every 15 seconds. It waits while an add or edit screen is open. If the same item changed on two devices, one version wins.
 
-Top-level keys other than `foods`, `meals`, `log`, `goals` and `weights` are **dropped by the merge**. Extend `merge()` when adding new data. `server.py` refuses (400) a PUT that lacks any of these five lists, so a page from before version 2.0.0 cannot overwrite goals and weights; reload it.
+Top-level keys other than `foods`, `meals`, `log`, `goals`, `weights` and `water` are **dropped by the merge**. Extend `merge()` when adding new data. `server.py` refuses (400) a PUT that lacks any of these six lists, so a page from before version 3.0.0 cannot overwrite goals, weights or water; reload it. New fields inside a goal period (`bulk`, `w`, `tw`) are built by `goalObj()`, which every place that writes a period uses, so none of them is lost when a period is edited or imported.
 
 ## Offline and install
 

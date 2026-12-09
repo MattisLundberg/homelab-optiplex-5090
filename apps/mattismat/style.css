@@ -50,11 +50,24 @@ button.link{background:none;border:0;color:var(--acc);min-height:0;padding:4px 6
 #wchart{position:relative;height:200px}#wchart svg{display:block;touch-action:pan-y}#wchart .empty{padding:60px 0;text-align:center}
 .tip{position:absolute;transform:translateX(-50%);background:var(--fg);color:var(--bg);font-size:12px;padding:4px 8px;border-radius:8px;pointer-events:none;white-space:nowrap}
 .wr{gap:4px}.wr button{flex:none;padding:4px 9px;min-height:32px;font-size:13px}
+label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--fg)}label.chk>input{width:auto;flex:none}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px}.ph h2{margin:0}.pv{flex:none}
+.water .row{flex-wrap:nowrap;gap:6px}.water button{flex:1;min-height:38px;padding:6px 8px}
+.wknav{margin-bottom:2px}.wknav b{text-align:center}.wknav button{min-width:48px}.wknav button:disabled{opacity:.35;cursor:default}
+.wbars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:150px}
+.wbars button{display:flex;flex-direction:column;gap:2px;align-items:stretch;padding:0;border:0;background:none;min-height:0;min-width:0;color:var(--mut)}
+.wbars .col{position:relative;flex:1;display:flex;align-items:flex-end;min-height:0}
+.wbars .b{display:block;width:100%;border-radius:6px 6px 2px 2px;background:var(--line)}.wbars .b.met{background:var(--ok)}.wbars .b.missed{background:var(--over)}
+.wbars .gt{position:absolute;left:-2px;right:-2px;height:0;border-top:2px dashed var(--fg);opacity:.55}
+.wbars span:not(.col){font-size:11px;text-align:center}.wbars small{font-size:10px;text-align:center;color:var(--fg)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut)}.legend:empty{display:none}.lg{display:inline-block;vertical-align:middle;margin-right:5px}.lg.dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}.lg.line{width:16px;height:3px;border-radius:2px;background:var(--acc)}.lg.dash{width:16px;height:0;border-top:2px dashed var(--mut)}
 #about{margin-top:6px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}#about small{display:block;margin-top:2px;color:var(--mut);font-size:13px}
 @media (min-width:820px){
  #app{max-width:760px}
  #app.today,#app.weight{max-width:1040px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px;align-items:start}
- #app.today>.over,#app.weight>.over,#app.weight>h2{grid-column:1/-1}
+ #app.today>.over,#app.weight>.over,#app.weight>.ph{grid-column:1/-1}
+ #app.summary{max-width:1040px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+ #app.summary>.ph,#app.summary>.wknav,#app.summary>.span{grid-column:1/-1}
  #sh{max-width:640px}
  button:hover{border-color:var(--acc)}
 }
@@ -79,7 +92,7 @@ button:disabled{opacity:.5;cursor:default}
 /* the Weight tab is one page on computer screens too: weigh-in and numbers on the left, trend above the history on the right */
 @media (min-width:820px) and (min-height:520px){
  #app.weight{max-width:1240px;height:calc(100dvh - 68px);box-sizing:border-box;padding-block:14px 6px;overflow:hidden;grid-template-columns:minmax(0,400px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:14px 20px;align-items:stretch}
- #app.weight>h2{margin:0}
+ #app.weight>.ph{margin:0}
  #app.weight>.side{overflow-y:auto;min-height:0;align-self:start;max-height:100%}
  #app.weight>.log{min-height:0}#app.weight>.log>.slot{flex:1}
  #wchart{height:clamp(150px,34vh,300px)}

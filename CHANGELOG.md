@@ -2,6 +2,15 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-09 – MattisMat 3.0.0: water, Progress tab with a week summary, goal weight
+
+- **Progress tab** replaces the Weight tab (the tab bar was full). It has two views, **Week** and **Weight**, chosen at the top. **Week** summarises any week: average kcal a day, days logged and on goal, a bar per day against that day's goal (tap to open the day), average macros, water, and the weight change over the week. **Weight** is the old Weight tab.
+- Weight graph: a **7-day average** line (from three weigh-ins) and a dashed **goal weight** line; weigh-ins are now small grey dots. The Now card shows the 7-day average and how far you are from the goal weight. The goal weight is set in Settings, Goals and is part of the goal period (`tw`).
+- **Water**, optional and off by default: Settings, Water turns on a slim card on Today (+250, +500, Edit total) with an optional daily goal in ml (`w` in the goal period, so earlier days keep their setting). Water is stored in a new `water` list, one total per date, and is included in sync, backup and restore, but not in the Simple Calories CSV.
+- **Recent** in the add screen: the last five saved meals and ingredients you logged, below Favourites.
+- **Last synced** in Settings, Your data, kept on the device so it also shows when you start the app offline.
+- Version 3.0.0 because the data format grew a new list: the server now refuses saves without `water`, so reload every open device after deploying (older pages get an error instead of wiping water).
+
 ## 2026-12-09 – MattisMat 2.4.1: app.js reformatted
 
 - `app.js` was one dense block of long lines; it is now formatted with Prettier (about 1,800 short lines) and split with section headings (helpers, goals, weight, food maths, calendar, rendering, add and edit screens, actions, import and export, events, sync, accounts). No behaviour change: the code before and after compiles to identical minified output, and all tests pass. The Prettier command is in `apps/mattismat/CLAUDE.md`.

@@ -48,7 +48,7 @@ def log_in(url, name, pin):
     return status, cookie.split(";")[0]
 
 def accounts(url, auth, manage_users):
-    empty = {"goals": [{"id": "1970-01-01", "from": "1970-01-01", "kcal": 2000, "p": 0}], "weights": [], "foods": [], "meals": [], "log": []}
+    empty = {"goals": [{"id": "1970-01-01", "from": "1970-01-01", "kcal": 2000, "p": 0}], "weights": [], "water": [], "foods": [], "meals": [], "log": []}
     old_shape = {"goal": 2000, "pgoal": 0, "foods": [], "meals": [], "log": []}
     assert call(url, "api/data")[0] == 401
     assert call(url, "api/data", {"user": "owner", "rev": 0, "data": empty}, "PUT")[0] == 401
@@ -63,6 +63,7 @@ def accounts(url, auth, manage_users):
     assert call(url, "api/data", {"user": "owner", "rev": mine["rev"], "data": empty}, "PUT", friend)[0] == 403
     assert call(url, "api/data", {"user": "friend", "rev": 999, "data": empty}, "PUT", friend)[0] == 409
     assert call(url, "api/data", {"user": "friend", "rev": mine["rev"], "data": {"log": 1}}, "PUT", friend)[0] == 400
+    assert call(url, "api/data", {"user": "friend", "rev": mine["rev"], "data": {k: v for k, v in empty.items() if k != "water"}}, "PUT", friend)[0] == 400  # nor water
     assert call(url, "api/data", {"user": "friend", "rev": mine["rev"], "data": old_shape}, "PUT", friend)[0] == 400  # old pages cannot drop goals and weights
     # cheap polling and compression
     assert call(url, f"api/data?rev={mine['rev']}", cookie=friend)[1] == {"rev": mine["rev"], "user": "friend", "unchanged": True}
@@ -310,15 +311,15 @@ def run(url, manage_users):
         a.evaluate("S.log = S.log.filter(e => e.id !== 'gp3'); save(); render()")
 
         # weight tab
-        a.set_viewport_size({"width": 390, "height": 844}); a.click("nav [data-v=Weight]")
+        a.set_viewport_size({"width": 390, "height": 844}); a.click("nav [data-v=Progress]"); a.click("[data-a=pview][data-v=Weight]")
         a.add_style_tag(content="#fab{padding-bottom:46px!important}")      # pretend to be an iPhone: the home-indicator inset makes the bar taller
-        for tab in ("Weight", "Settings", "Meals", "Ingredients"):                # the end of every long page must clear the fixed bar
+        for tab in ("Progress", "Settings", "Meals", "Ingredients"):                # the end of every long page must clear the fixed bar
             a.click(f"nav [data-v={tab}]"); a.evaluate("window.scrollTo(0, document.body.scrollHeight)"); a.wait_for_timeout(150)
             end = a.evaluate("(() => { const c = [...document.querySelectorAll('#app > *')].pop().getBoundingClientRect().bottom; return c })()")
             assert end <= a.evaluate("document.querySelector('#fab').getBoundingClientRect().top") - 8, (tab, end)
         a.evaluate("document.documentElement.style.removeProperty('--bar')")      # even without the measured height there is a valid fallback
         assert a.evaluate("parseFloat(getComputedStyle(document.querySelector('#app')).paddingBottom)") >= 80
-        a.click("nav [data-v=Weight]")
+        a.click("nav [data-v=Progress]")
         assert a.is_visible("nav button.on span") and a.locator("nav button:not(.on) span:visible").count() == 0 and a.locator("nav svg:visible").count() == 5   # icons only, except the open tab
         assert a.evaluate("document.documentElement.scrollWidth <= innerWidth")
         box = a.locator("#wdate").bounding_box(); card = a.locator("#wdate").locator("xpath=ancestor::div[contains(@class,'card')]").bounding_box()
@@ -345,6 +346,69 @@ def run(url, manage_users):
         assert any(l.startswith("weight,") and l.endswith(",83.1,,") for l in csv.split("\n"))
         a.evaluate("t => importText(t)", "type,id,date,title,calories,protein,carbohydrates,fat,weight,settingKey,settingValue\nweight,CFCED9A5-F9EE-474B-93FB-43E1DC28154B,2026-09-25T22:00:00Z,,,,,,80.7,,\n")
         assert a.evaluate("S.weights.some(w => w.kg === 80.7 && w.date === iso(new Date('2026-09-25T22:00:00Z')))")
+
+
+        # chart: 7-day average line and goal weight
+        a.evaluate("S.weights = []; [[12, 83], [10, 82.6], [8, 82.2], [2, 82.0]].forEach(([n, k]) => { const d = shift(iso(new Date()), -n); S.weights.push({id: d, date: d, kg: k}) }); save(); render()")
+        a.wait_for_selector("#wchart svg")
+        assert a.locator("#wchart path[stroke='var(--acc)']").count() == 1 and "7-day average" in a.inner_text("#wleg") and "Goal" not in a.inner_text("#wleg")
+        a.click("nav [data-v=Settings]"); a.fill("#twgoal", "80"); a.press("#twgoal", "Tab")
+        assert a.evaluate("goalOn(iso(new Date())).tw") == 80
+        a.click("nav [data-v=Progress]"); a.wait_for_selector("#wchart svg")
+        assert "Goal 80.0" in a.inner_text("#wchart") and "Goal" in a.inner_text("#wleg") and "to lose" in a.inner_text("#app")
+        a.click("nav [data-v=Settings]"); a.fill("#twgoal", "60"); a.press("#twgoal", "Tab")
+        a.click("nav [data-v=Progress]"); a.wait_for_selector("#wchart svg")
+        assert "Goal 60" not in a.inner_text("#wchart")        # a goal far from the data does not flatten the trend
+        a.click("nav [data-v=Settings]"); a.fill("#twgoal", ""); a.press("#twgoal", "Tab"); assert not a.evaluate("goalOn(iso(new Date())).tw")
+
+        # water: optional, off by default
+        a.click("nav [data-v=Today]"); assert a.locator(".water").count() == 0
+        a.click("nav [data-v=Settings]"); a.check("#wtrack")
+        assert a.evaluate("goalOn(iso(new Date())).w") == 0 and a.is_visible("#wgoal")
+        a.fill("#wgoal", "2000"); a.press("#wgoal", "Tab"); assert a.evaluate("goalOn(iso(new Date())).w") == 2000
+        assert a.evaluate("JSON.stringify(goalObj('2026-01-01', 2100, 0, false, 2000, 80))") == '{"id":"2026-01-01","from":"2026-01-01","kcal":2100,"p":0,"w":2000,"tw":80}'
+        a.click("nav [data-v=Today]")
+        a.click("[data-a=wateradd][data-v='250']"); a.click("[data-a=wateradd][data-v='500']")
+        assert a.evaluate("waterOf(day)") == 750 and "750 / 2000 ml" in a.inner_text(".water")
+        a.click("[data-a=undo]"); assert a.evaluate("waterOf(day)") == 250
+        a.click("[data-a=wateredit]"); a.fill("#wml", "1800"); a.click("[data-a=watersave]")
+        assert a.evaluate("waterOf(day)") == 1800 and a.evaluate("S.water.length") == 1
+        a.click("[data-a=wateredit]"); a.fill("#wml", "99999"); a.click("[data-a=watersave]"); assert a.evaluate("waterOf(day)") == 1800   # nonsense is refused
+        a.click("[data-a=close]")
+        a.click("[data-a=day][data-v='-1']"); assert a.locator(".water").count() == 0       # earlier days keep their period, which did not track water
+        a.click("[data-a=today]")
+        a.evaluate("document.activeElement.blur()"); a.wait_for_timeout(1500)
+        assert call(url, "api/data", cookie=log_in(url, "owner", "4826")[1])[1]["data"]["water"][0]["ml"] == 1800     # synced
+        a.click("nav [data-v=Settings]"); a.uncheck("#wtrack"); assert a.evaluate("goalOn(iso(new Date())).w") is None
+        a.click("nav [data-v=Today]"); assert a.locator(".water").count() == 1                # what was logged stays visible
+        a.click("[data-a=wateredit]"); a.fill("#wml", ""); a.click("[data-a=watersave]"); assert a.locator(".water").count() == 0 and a.evaluate("S.water.length") == 0
+
+        # week summary
+        a.evaluate("S.goals = [{id: BEGIN, from: BEGIN, kcal: 2000, p: 100}]; S.log = []; const m = monday(iso(new Date())); S.log.push({id: 'wk1', date: m, slot: 'Lunch', name: 'a', detail: '', kcal: 1500, p: 80, c: 0, f: 0}, {id: 'wk2', date: shift(m, 1), slot: 'Lunch', name: 'b', detail: '', kcal: 2500, p: 120, c: 0, f: 0}); save(); render()")
+        a.click("nav [data-v=Progress]"); a.click("[data-a=pview][data-v=Week]")
+        txt = a.inner_text("#app")
+        assert a.evaluate("document.querySelector('#app').className") == "summary" and "2000" in txt and "2 of" in txt and "1 on goal" in txt, txt
+        assert a.locator(".wbars button").count() == 7 and a.locator(".wbars .b.met").count() == 1 and a.locator(".wbars .b.missed").count() == 1
+        assert a.is_disabled("[data-a=wkmove][data-v='1']") and "This week" in txt
+        a.click("[data-a=wkmove][data-v='-1']"); assert "Last week" in a.inner_text("#app") and "Nothing logged this week" in a.inner_text("#app")
+        a.click("[data-a=wkmove][data-v='1']")
+        a.click(".wbars button >> nth=1"); assert a.evaluate("tab") == "Today" and a.evaluate("day") == a.evaluate("shift(monday(iso(new Date())), 1)")
+        a.click("nav [data-v=Progress]"); assert a.evaluate("pv") == "Week"                  # the view is remembered
+        for w, h in ((390, 844), (1280, 800)):
+            a.set_viewport_size({"width": w, "height": h}); assert a.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("week", w)
+        a.set_viewport_size({"width": 1280, "height": 800})
+
+        # recent foods at the top of Add
+        a.evaluate("S.foods.push({id: 'rf1', name: 'RecentFood', basis: '100g', grams: 0, unit: '', kcal: 100, p: 0, c: 0, f: 0, fav: false}); S.log.push({id: 'rl1', date: iso(new Date()), slot: 'Lunch', name: 'RecentFood', detail: '', kcal: 100, p: 0, c: 0, f: 0, fid: 'rf1'}); save()")
+        a.click("nav [data-v=Today]"); a.click("#addbtn")
+        assert "Recent" in a.inner_text("#results") and a.locator("#results h3:text-is('Recent')").count() == 1
+        a.fill("#q", "Recent"); assert a.locator("#results h3:text-is('Recent')").count() == 0 and "RecentFood" in a.inner_text("#results")
+        a.click("[data-a=close]")
+
+        # last synced
+        a.click("nav [data-v=Settings]"); a.evaluate("syncedAt = Date.now() - 5 * 60000; showSynced()")
+        assert "Last synced 5 min ago" in a.inner_text("#lastsync")
+        a.evaluate("document.activeElement.blur()"); a.wait_for_timeout(1500); assert "just now" in a.inner_text("#lastsync")
 
         # upgrading a device that has data from before accounts
         old = browser.new_context().new_page(); old.goto(url); old.wait_for_selector("#loginform")

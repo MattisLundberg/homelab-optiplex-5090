@@ -52,7 +52,7 @@ def store(user, doc):
 
 def valid(data):
     return all(isinstance(data.get(k), list) and all(isinstance(x, dict) for x in data[k])
-               for k in ("foods", "meals", "log", "goals", "weights"))
+               for k in ("foods", "meals", "log", "goals", "weights", "water"))
 
 class Handler(BaseHTTPRequestHandler):
     timeout = 20  # drop connections that stall

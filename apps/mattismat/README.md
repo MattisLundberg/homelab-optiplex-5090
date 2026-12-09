@@ -8,15 +8,19 @@ A small self-hosted calorie and macro tracker, built mainly for the phone. *Mat*
 - **Goals are periods.** Changing the goal in Settings starts a new period today; earlier days keep the goal they had, so their green and red borders do not change. **Settings, Goals, History** adds a period for a goal you had in the past (or a future one) and lets you correct or remove periods. For example, 2400 kcal until a date and 2000 since: set "The start" to 2400, then add 2000 from that date.
 - **Goal type** (Settings, Goals): *Stay under* (cutting) is green at or under the goal and red over it. *Reach at least* (bulking) is the opposite: red below the goal, green at or above it, and the summary reads "kcal to go". The type belongs to the goal period, so switching later never recolours earlier days.
 - Week and month views: a coloured border on each logged day, by that day's goal and goal type.
-- **Weight tab**: log your weight (kg) on any date, see the current weight, the change over 7 and 30 days and since the first weigh-in, and a trend graph (1 month, 3 months, 1 year, all) with a hover or touch tip. One weigh-in per date; tap one in the history to change it.
+- **Progress tab**, with two views you switch between at the top (the app remembers the last one):
+  - **Week**: a summary of any week, Monday to Sunday (use ‹ and › to go back): average kcal a day, days logged and days on goal, a bar for each day against that day's goal (tap a bar to open the day), average protein, carbs and fat, average water (when tracked) and how your weight changed over the week.
+  - **Weight**: log your weight (kg) on any date, see the current weight with its 7-day average, the change over 7 and 30 days and since the first weigh-in, and a trend graph (1 month, 3 months, 1 year, all) with a hover or touch tip. The graph shows each weigh-in as a dot, a **7-day average** line (from three weigh-ins on) that smooths out daily ups and downs, and a dashed **goal weight** line. One weigh-in per date; tap one in the history to change it.
+- **Goal weight** (Settings, Goals): optional. Shown on the weight graph and in the Now card ("2.5 kg to lose"). If it is more than 5 kg from your weigh-ins it is left off the graph so it does not flatten the trend.
+- **Water** (Settings, Water): optional and off by default. Turn on *Track water* and a slim card appears on Today with +250 and +500 buttons and **Edit total** for an exact number; add a daily goal in ml if you want a progress bar. Like the other goals it starts today, so earlier days are not affected. Turning it off hides the card but keeps what you logged. Water is not part of the Simple Calories CSV.
 - Log into Breakfast, Lunch, Dinner or Snacks on any day.
-- **Favourites**: star a meal or ingredient to list it first when adding food.
+- **Favourites**: star a meal or ingredient to list it first when adding food. Below them the add screen lists the last five meals and ingredients you logged under **Recent** (while you are not searching).
 - Tap a logged entry to change its amount or, for a saved meal, its number of servings. Any entry can be saved as an ingredient or a meal.
 - Saved **ingredients**: values per 100 g, per 100 ml (drinks) or per serving, with an optional unit such as a slice or a can.
 - Saved **meals**: built from saved ingredients, typed-in lines, or both.
 - One-off entries, either as totals or from per-100 g or per-100 ml values plus the amount eaten (the amount can be a sum such as `350/2`). Saved meals can be logged with a number of servings. **Copy previous** brings over chosen items from the day before, and any change can be undone.
 - Accounts with a name and PIN; each user has separate data.
-- Sync between devices through your own server.
+- Sync between devices through your own server. **Settings, Your data** shows when this device last synced.
 - CSV import and export in the Simple Calories layout, plus full JSON backup.
 - Light and dark theme, wider layout on computers.
 - Installs on a phone like an app and opens without the server (see below); changes made offline sync when the connection returns.
@@ -28,7 +32,7 @@ A small self-hosted calorie and macro tracker, built mainly for the phone. *Mat*
 | Today | View a day and log food. This is the only tab that adds entries. Each meal has **Add** and, when the day before has entries, **Copy previous**, which lets you tick what to copy and pick the meal to copy it to. |
 | Meals | Create, edit and delete saved meals. |
 | Ingredients | Create, edit and delete saved ingredients, or turn one into a meal. |
-| Weight | Log your weight, see the trend graph and the history. |
+| Progress | **Week**: summary of a week. **Weight**: log your weight, see the trend graph and the history. |
 | Settings | Goals and goal history, export, backup, import, account. |
 
 When the meal section is not chosen by you, it follows the device clock: Breakfast before 11:00, Lunch before 15:00, Dinner before 21:00, then Snacks.

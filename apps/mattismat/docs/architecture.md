@@ -2,7 +2,7 @@
 
 | Part | Technology |
 |---|---|
-| App | Three files: `index.html` (page skeleton), `style.css` and `app.js`. Plain HTML, CSS and JavaScript, no framework, no build step, no external libraries |
+| App | `index.html` (page skeleton), `style.css` and `app.js`, plus `sw.js`, the manifest and the icons (see [Offline and install](#offline-and-install)). Plain HTML, CSS and JavaScript, no framework, no build step, no external libraries |
 | Server | `server.py`: Python 3 standard library |
 | Server storage | `data/users/<name>/data.json` |
 | Accounts | `auth.py`, managed with `manage_users.py` |
@@ -14,12 +14,10 @@
 
 `index.html` holds only the empty page structure (`#app`, `#fab`, `#sheet`, `#toast`, `#login`). `server.py` serves exactly `/`, `/index.html`, `/style.css`, `/app.js`, `/sw.js`, the manifest and the icons (the `STATIC` list), and the CSP allows scripts only from the same origin (no inline scripts). A new static file must be added to `STATIC` in `server.py`, to `deploy.sh`, to the `Dockerfile` and to the test copy list.
 
-`manifest.webmanifest` and the icons make the app installable (Android Chrome and similar: Install app / Add to Home screen; iPhone uses `apple-touch-icon.png`). All icons come from `icon.svg`; the PNGs are rendered from it (`rsvg-convert -w 192 icon.svg -o icon-192.png`). The artwork keeps everything inside the middle 80% so the same 512 px file also works as the maskable icon.
-
 First half of `app.js`: the app.
 
 - `seed()` defaults for a new install
-- `render()` the four tabs; `calendar()` week and month views
+- `render()` the five tabs (Today, Meals, Ingredients, Weight, Settings); `calendar()` week and month views
 - `sheet()` the add and edit screens, driven by the `ui` object (`ui.manage` means opened from Meals or Ingredients)
 - `A` object: every button action, wired through `data-a` attributes
 - `change(message, fn)` mutate, save, re-render, offer undo
@@ -63,7 +61,13 @@ The client does a three-way merge per item (last synced copy, local, server), th
 
 Top-level keys other than `foods`, `meals`, `log`, `goals` and `weights` are **dropped by the merge**. Extend `merge()` when adding new data. `server.py` refuses (400) a PUT that lacks any of these five lists, so a page from before version 2.0.0 cannot overwrite goals and weights; reload it.
 
-`sw.js` is a service worker that keeps `index.html`, `style.css` and `app.js` on the device. It is network first (with a 4 second timeout when a kept copy exists), so a normal visit always gets the newest files; when the server cannot be reached the kept copies start the app, which then works on the local data and syncs when the network returns. It never touches `/api/`. Add any new app file to `FILES` in `sw.js`, to the server's `STATIC`, and to the Dockerfile, `deploy.sh` and the test copy list.
+## Offline and install
+
+`sw.js` is a service worker that keeps `index.html`, `style.css` and `app.js` on the device. It is network first (with a 4 second timeout when a kept copy exists), so a normal visit always gets the newest files. When the server cannot be reached the kept copies start the app, which then works on the local data and syncs when the network returns. It never touches `/api/`. The first visit after an update installs the worker, so offline start works from the second load.
+
+`manifest.webmanifest` and the icons make the app installable: Chrome on Android offers **Install app**, and iPhone uses `apple-touch-icon.png` for **Add to Home Screen**. All icons come from `icon.svg`; the PNGs are rendered from it (`rsvg-convert -w 192 icon.svg -o icon-192.png`). The artwork keeps everything inside the middle 80% so the 512 px file also works as the maskable icon. Installing on phones is described in the [README](../README.md#install-on-a-phone).
+
+Adding an app file means adding it to `STATIC` in `server.py`, to `FILES` in `sw.js` if it should work offline, and to the Dockerfile, `deploy.sh` and the test copy list in `tests/test_app.py`.
 
 ## Compatibility code
 

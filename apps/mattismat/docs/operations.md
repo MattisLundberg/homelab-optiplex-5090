@@ -41,7 +41,7 @@ git pull
 bash apps/mattismat/deploy.sh
 ```
 
-Reload the app on each device. This is for the systemd setup; for Docker see [Docker](#docker-not-yet-tested).
+Reload the app on each device (an installed phone app picks up the update the next time it is opened with a connection). This is for the systemd setup; for Docker see [Docker](#docker-not-yet-tested).
 
 ## Rolling back
 

@@ -2,12 +2,19 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-09 – Cleanup and documentation
+
+- Removed `apps/mattismat/CHANGELOG.md`, an old duplicate of this file that stopped at 1.0.0. This file is the only changelog.
+- The MattisMat README now has **Install on a phone** (iPhone, Android Chrome, the Samsung Internet colour problem, offline use). The architecture notes have one **Offline and install** section instead of two paragraphs under unrelated headings, and no longer say three files or four tabs.
+- No change to the app itself, so no version bump.
+
 ## 2026-12-09 – MattisMat 2.4.0: installable app and new icon
 
 - Android (Chrome, Samsung Internet and similar) can now install MattisMat: a web app manifest, the existing service worker and new icons make "Install app" appear. It opens in its own window without the browser bar. On iPhone the home-screen icon is the same artwork (`apple-touch-icon`).
 - New icon: a white M inside a soft light-blue progress ring on the app's dark navy. `icon.svg` is the source; the PNGs are rendered from it.
 - Browser tab and phone status bar take the app's light or dark colour.
 - The server serves the manifest and icons from the fixed file list; the Dockerfile, `deploy.sh` and the tests copy them.
+- Tried on an iPhone 13 Pro (Safari) and a Samsung phone: both open full screen with the new icon. Installed from **Samsung Internet** the colours look wrong (grey cards, dark blue buttons) because that browser forces its own dark mode on websites; installed from **Chrome** they are correct. See "Install on a phone" in the MattisMat README.
 
 ## 2026-12-08 – MattisMat 2.3.0: starts without the server
 

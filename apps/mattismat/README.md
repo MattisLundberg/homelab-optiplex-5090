@@ -19,6 +19,7 @@ A small self-hosted calorie and macro tracker, built mainly for the phone. *Mat*
 - Sync between devices through your own server.
 - CSV import and export in the Simple Calories layout, plus full JSON backup.
 - Light and dark theme, wider layout on computers.
+- Installs on a phone like an app and opens without the server (see below); changes made offline sync when the connection returns.
 
 ## Using it
 
@@ -31,6 +32,18 @@ A small self-hosted calorie and macro tracker, built mainly for the phone. *Mat*
 | Settings | Goals and goal history, export, backup, import, account. |
 
 When the meal section is not chosen by you, it follows the device clock: Breakfast before 11:00, Lunch before 15:00, Dinner before 21:00, then Snacks.
+
+## Install on a phone
+
+The app must be opened at your server's https address. Open it once or twice first so the offline copy is stored, then:
+
+**iPhone (Safari)**: tap Share, then **Add to Home Screen**. It opens full screen with the MattisMat icon. The home-screen app has its own storage, separate from Safari, so log in once and your data syncs from the server. The icon is read when the shortcut is made: to change it after an update, remove the shortcut and add it again (first check Settings shows nothing unsynced).
+
+**Android (Chrome)**: open the menu and tap **Install app** (or **Add to Home screen**, then **Install**). It opens full screen without the browser bar and shows the right colours.
+
+**Android: avoid Samsung Internet.** Its "dark mode for websites" setting re-colours pages that already have a dark theme, so an app installed from Samsung Internet shows grey cards and dark blue buttons instead of the real colours. This is the browser, not the app: the same install from Chrome looks right. If you want to keep Samsung Internet, switch that dark-mode setting off, or install from Chrome instead. Firefox on Android only creates a plain shortcut.
+
+**Offline**: with no connection the installed app (and the browser) opens on the data stored on the device, shows "Cannot reach your server", and syncs by itself when the connection returns. Logging in, logging out and changing the PIN need the server.
 
 ## Simple Calories compatibility
 
@@ -46,4 +59,4 @@ Export: **Settings, Export for Simple Calories**. Import: **Settings, Import a C
 
 ## Running it
 
-Installing, updating, accounts, backups, logs and Docker are in [docs/operations.md](docs/operations.md). Public access and security are in [docs/security.md](docs/security.md). How the app is built is in [docs/architecture.md](docs/architecture.md).
+Installing the server, updating, accounts, backups, logs and Docker are in [docs/operations.md](docs/operations.md). Public access and security are in [docs/security.md](docs/security.md). How the app is built is in [docs/architecture.md](docs/architecture.md).

@@ -2,6 +2,10 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-09 – MattisMat 2.4.1: app.js reformatted
+
+- `app.js` was one dense block of long lines; it is now formatted with Prettier (about 1,800 short lines) and split with section headings (helpers, goals, weight, food maths, calendar, rendering, add and edit screens, actions, import and export, events, sync, accounts). No behaviour change: the code before and after compiles to identical minified output, and all tests pass. The Prettier command is in `apps/mattismat/CLAUDE.md`.
+
 ## 2026-12-09 – Cleanup and documentation
 
 - Removed `apps/mattismat/CHANGELOG.md`, an old duplicate of this file that stopped at 1.0.0. This file is the only changelog.

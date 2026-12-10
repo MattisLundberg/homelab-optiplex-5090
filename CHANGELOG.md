@@ -2,6 +2,11 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-10 – MattisMat 3.2.3: back to the simple top of the page
+
+- The blur under the status bar on the iPhone app is drawn by iOS 26 and cannot be removed or shortened from the page, so it is accepted. The three attempts (3.1.0, 3.2.1, 3.2.2) are removed: the `#topcover` element and its test, and the viewport meta has `viewport-fit=cover` again. The page looks as it did before them.
+- The architecture notes and the app's `CLAUDE.md` say the blur is accepted, so it is not tried again.
+
 ## 2026-12-10 – MattisMat 3.2.2: iPhone blur, third attempt
 
 - The viewport meta no longer has `viewport-fit=cover`. The page is then laid out below the status bar instead of under it, so nothing scrolls under the clock and battery for iOS to blur. This is an experiment based on reports from other developers, not confirmed on a device. If the blur remains or the tab bar looks wrong, restore `viewport-fit=cover` (the notes are in the architecture doc, "iPhone status bar").

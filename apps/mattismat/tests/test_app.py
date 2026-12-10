@@ -428,12 +428,6 @@ def run(url, manage_users):
         # order: favourites first, then A to Z (numbers in order, case ignored)
         assert a.evaluate("favFirst([{name: 'rice 10'}, {name: 'Rice 2'}, {name: 'chicken rice', fav: true}, {name: 'Chicken'}, {name: 'chicken rice big'}]).map(x => x.name).join('|')") == "chicken rice|Chicken|chicken rice big|Rice 2|rice 10"
 
-        # iPhone status bar cover: a real, opaque, full-width fixed element that a hit test at the top centre finds (it has no height without a notch)
-        assert a.evaluate("document.querySelector('#topcover').getBoundingClientRect().height") == 0
-        a.evaluate("document.querySelector('#topcover').style.setProperty('height', '47px', 'important')")
-        assert a.evaluate("(() => { const e = document.elementFromPoint(innerWidth / 2, 4), s = getComputedStyle(e); return [e.id, s.position, s.pointerEvents, e.getBoundingClientRect().width / innerWidth >= .9, s.backgroundColor !== 'rgba(0, 0, 0, 0)'].join() })()") == "topcover,fixed,auto,true,true"
-        a.evaluate("document.querySelector('#topcover').style.removeProperty('height')")
-
         # last synced
         a.click("nav [data-v=Settings]"); a.evaluate("syncedAt = Date.now() - 5 * 60000; showSynced()")
         assert "Last synced 5 min ago" in a.inner_text("#lastsync")

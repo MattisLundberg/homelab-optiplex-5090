@@ -43,6 +43,8 @@ The app must be opened at your server's https address. Open it once or twice fir
 
 **iPhone (Safari)**: tap Share, then **Add to Home Screen**. It opens full screen with the MattisMat icon. The home-screen app has its own storage, separate from Safari, so log in once and your data syncs from the server. The icon is read when the shortcut is made: to change it after an update, remove the shortcut and add it again (first check Settings shows nothing unsynced).
 
+On iOS 26 and later, the installed iPhone app shows a system blur under the clock and battery that reaches a little lower than the notch. It is drawn by iOS and cannot be changed from the page.
+
 **Android (Chrome)**: open the menu and tap **Install app** (or **Add to Home screen**, then **Install**). It opens full screen without the browser bar and shows the right colours.
 
 **Android: avoid Samsung Internet.** Its "dark mode for websites" setting re-colours pages that already have a dark theme, so an app installed from Samsung Internet shows grey cards and dark blue buttons instead of the real colours. This is the browser, not the app: the same install from Chrome looks right. If you want to keep Samsung Internet, switch that dark-mode setting off, or install from Chrome instead. Firefox on Android only creates a plain shortcut.

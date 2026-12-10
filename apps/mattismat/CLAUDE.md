@@ -10,6 +10,7 @@ Read `README.md` and `docs/architecture.md` first; `docs/operations.md` covers r
 - Meals can be typed in without saved ingredients. A named meal logs as one line.
 - No third-party accounts, no analytics. Own accounts with name and PIN, kept simple.
 - Keep CSV compatible with Simple Calories.
+- The iOS 26 blur under the status bar of the installed iPhone app is accepted. Do not try to remove it again (see docs/architecture.md).
 
 ## Rules
 

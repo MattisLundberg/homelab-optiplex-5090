@@ -70,13 +70,7 @@ Top-level keys other than `foods`, `meals`, `log`, `goals`, `weights`, `water` a
 
 `manifest.webmanifest` and the icons make the app installable: Chrome on Android offers **Install app**, and iPhone uses `apple-touch-icon.png` for **Add to Home Screen**. All icons come from `icon.svg`; the PNGs are rendered from it (`rsvg-convert -w 192 icon.svg -o icon-192.png`). The artwork keeps everything inside the middle 80% so the 512 px file also works as the maskable icon. Installing on phones is described in the [README](../README.md#install-on-a-phone).
 
-**iPhone status bar.** A home-screen web app on iOS 26 and later draws a system blur (Liquid Glass) where content scrolls under the clock and battery. Pages cannot switch it off. What has been tried, newest first:
-
-- 3.2.2: no `viewport-fit=cover` in the viewport meta, so the page is laid out below the status bar instead of under it and nothing scrolls under it. Side effect: `env(safe-area-inset-*)` is 0, so the tab bar sits just above the home indicator. Not confirmed on a device; if it does not help, restore `viewport-fit=cover`.
-- 3.2.1: `#topcover`, a real fixed element as tall as the top inset with a solid background. WebKit hides the blur when it finds an opaque, fixed, nearly full-width box 4 px below the top centre. Keep it a real element, without `pointer-events:none` or `backdrop-filter`. It has no height without cover, so it does nothing in 3.2.2 but is harmless.
-- 3.1.0: the same idea as a `::before` with `pointer-events:none`, which WebKit most likely skips.
-
-Do not add `apple-mobile-web-app-status-bar-style: black-translucent`; it brings the blur back. The sources are third-party write-ups, not Apple documentation, and only an iPhone shows whether a change works.
+**iPhone status bar blur (accepted).** On iOS 26 and later, a home-screen web app gets a system blur (Liquid Glass) under the clock and battery, and it reaches about twice as far down as the notch. Pages cannot switch it off or change its height. Tried and given up in 3.1.0 to 3.2.2: a solid strip at the top (as a `::before` and as a real fixed element), removing `viewport-fit=cover`, and starting the page lower. None helped or was wanted, and all were removed in 3.2.3. The owner decided to live with it; do not spend more time on it. The viewport meta keeps `viewport-fit=cover` and `:root` pads the top by the safe-area inset.
 
 Adding an app file means adding it to `STATIC` in `server.py`, to `FILES` in `sw.js` if it should work offline, and to the Dockerfile, `deploy.sh` and the test copy list in `tests/test_app.py`.
 

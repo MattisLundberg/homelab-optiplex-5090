@@ -70,7 +70,13 @@ Top-level keys other than `foods`, `meals`, `log`, `goals`, `weights`, `water` a
 
 `manifest.webmanifest` and the icons make the app installable: Chrome on Android offers **Install app**, and iPhone uses `apple-touch-icon.png` for **Add to Home Screen**. All icons come from `icon.svg`; the PNGs are rendered from it (`rsvg-convert -w 192 icon.svg -o icon-192.png`). The artwork keeps everything inside the middle 80% so the 512 px file also works as the maskable icon. Installing on phones is described in the [README](../README.md#install-on-a-phone).
 
-**iPhone status bar.** A home-screen web app on iOS 26 and later draws a system blur where content scrolls under the clock and battery. Pages cannot switch it off; it is hidden when WebKit finds an opaque, fixed, nearly full-width box at the top centre of the page (it hit-tests a point 4 px down). `#topcover` in `index.html` is that box: a real element, fixed to the top, as tall as the safe-area inset (so zero height on Android and in browsers), with a solid `var(--bg)` background. Keep it a real element (not `::before`), without `pointer-events:none`, without `backdrop-filter`, and do not add `apple-mobile-web-app-status-bar-style: black-translucent`, which turns the mechanism off. The head must keep `viewport-fit=cover`. Only an iPhone shows whether it works.
+**iPhone status bar.** A home-screen web app on iOS 26 and later draws a system blur (Liquid Glass) where content scrolls under the clock and battery. Pages cannot switch it off. What has been tried, newest first:
+
+- 3.2.2: no `viewport-fit=cover` in the viewport meta, so the page is laid out below the status bar instead of under it and nothing scrolls under it. Side effect: `env(safe-area-inset-*)` is 0, so the tab bar sits just above the home indicator. Not confirmed on a device; if it does not help, restore `viewport-fit=cover`.
+- 3.2.1: `#topcover`, a real fixed element as tall as the top inset with a solid background. WebKit hides the blur when it finds an opaque, fixed, nearly full-width box 4 px below the top centre. Keep it a real element, without `pointer-events:none` or `backdrop-filter`. It has no height without cover, so it does nothing in 3.2.2 but is harmless.
+- 3.1.0: the same idea as a `::before` with `pointer-events:none`, which WebKit most likely skips.
+
+Do not add `apple-mobile-web-app-status-bar-style: black-translucent`; it brings the blur back. The sources are third-party write-ups, not Apple documentation, and only an iPhone shows whether a change works.
 
 Adding an app file means adding it to `STATIC` in `server.py`, to `FILES` in `sw.js` if it should work offline, and to the Dockerfile, `deploy.sh` and the test copy list in `tests/test_app.py`.
 

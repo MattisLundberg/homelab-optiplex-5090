@@ -2,6 +2,10 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-10 – MattisMat 3.2.2: iPhone blur, third attempt
+
+- The viewport meta no longer has `viewport-fit=cover`. The page is then laid out below the status bar instead of under it, so nothing scrolls under the clock and battery for iOS to blur. This is an experiment based on reports from other developers, not confirmed on a device. If the blur remains or the tab bar looks wrong, restore `viewport-fit=cover` (the notes are in the architecture doc, "iPhone status bar").
+
 ## 2026-12-10 – MattisMat 3.2.1: A to Z order, "Water goal", another try at the iPhone blur
 
 - **Order of meals and ingredients**: until now the lists were favourites first, then in the order you created them, which is why two similar meals could be far apart. They are now favourites first, then **A to Z by name** (case ignored, numbers in order), in the Food tab and in the add screen, so "Chicken rice" and "Chicken rice big" sit together. There is no manual order.

@@ -2,6 +2,12 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-10 – MattisMat 3.2.1: A to Z order, "Water goal", another try at the iPhone blur
+
+- **Order of meals and ingredients**: until now the lists were favourites first, then in the order you created them, which is why two similar meals could be far apart. They are now favourites first, then **A to Z by name** (case ignored, numbers in order), in the Food tab and in the add screen, so "Chicken rice" and "Chicken rice big" sit together. There is no manual order.
+- The water switch in Settings, Goals is now called **Water goal**, like **Protein goal**.
+- **iPhone blur at the top, second attempt.** The blur is a system effect of iOS 26 and later on home-screen web apps. WebKit hides it only if, 4 px below the top centre, it finds a real, opaque, fixed box at least 90% as wide as the screen. The 3.1.0 strip was a `::before` with `pointer-events:none`, which that check most likely skips. It is now a real element, `#topcover`, in `index.html` with no `pointer-events:none`. It still has no height without a notch. Only an iPhone can show whether it works; see "iPhone status bar" in the architecture notes. The sources are third-party write-ups of WebKit, not Apple documentation.
+
 ## 2026-12-09 – MattisMat 3.2.0: water and protein switches, water goal in the history
 
 - **Track water** is now a master switch for the whole app, stored with your data and synced. When it is on, the water card shows on every day, including days before you turned it on.

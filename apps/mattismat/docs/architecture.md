@@ -70,6 +70,8 @@ Top-level keys other than `foods`, `meals`, `log`, `goals`, `weights`, `water` a
 
 `manifest.webmanifest` and the icons make the app installable: Chrome on Android offers **Install app**, and iPhone uses `apple-touch-icon.png` for **Add to Home Screen**. All icons come from `icon.svg`; the PNGs are rendered from it (`rsvg-convert -w 192 icon.svg -o icon-192.png`). The artwork keeps everything inside the middle 80% so the 512 px file also works as the maskable icon. Installing on phones is described in the [README](../README.md#install-on-a-phone).
 
+**iPhone status bar.** A home-screen web app on iOS 26 and later draws a system blur where content scrolls under the clock and battery. Pages cannot switch it off; it is hidden when WebKit finds an opaque, fixed, nearly full-width box at the top centre of the page (it hit-tests a point 4 px down). `#topcover` in `index.html` is that box: a real element, fixed to the top, as tall as the safe-area inset (so zero height on Android and in browsers), with a solid `var(--bg)` background. Keep it a real element (not `::before`), without `pointer-events:none`, without `backdrop-filter`, and do not add `apple-mobile-web-app-status-bar-style: black-translucent`, which turns the mechanism off. The head must keep `viewport-fit=cover`. Only an iPhone shows whether it works.
+
 Adding an app file means adding it to `STATIC` in `server.py`, to `FILES` in `sw.js` if it should work offline, and to the Dockerfile, `deploy.sh` and the test copy list in `tests/test_app.py`.
 
 ## Compatibility code

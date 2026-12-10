@@ -1,6 +1,6 @@
 /* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
-const VERSION = '3.2.0',
-  UPDATED = '2026-12-09';
+const VERSION = '3.2.1',
+  UPDATED = '2026-12-10';
 /* each account has its own storage on this device */
 const USER = (() => {
   try {
@@ -628,7 +628,7 @@ function render() {
   }</div></div>`;
   } else views.Progress = weekView(wk || thisMonday());
   views.Settings = `<h2>Settings</h2>
- <div class="card"><div class="row between"><h3>Goals</h3><button class="link" data-a="goals">History</button></div><div class="grid gg"><label>Daily kcal<input id="goal" inputmode="numeric" value="${goalOn(now).kcal}"></label>${S.prefs.protein ? `<label>Protein g<input id="pgoal" inputmode="numeric" value="${goalOn(now).p || ''}"></label>` : ''}${S.prefs.water ? `<label>Water ml<input id="wgoal" inputmode="numeric" value="${goalOn(now).w || ''}"></label>` : ''}</div>${typeSel('#gtype', goalOn(now).bulk)}<label>Goal weight, kg (optional)<input id="twgoal" inputmode="decimal" value="${goalOn(now).tw || ''}"></label><label class="sw"><span>Protein goal</span><input type="checkbox" role="switch" id="ptrack" ${S.prefs.protein ? 'checked' : ''}></label><label class="sw"><span>Track water</span><input type="checkbox" role="switch" id="wtrack" ${S.prefs.water ? 'checked' : ''}></label><div class="mut">A new goal starts today. Earlier days keep the goal they had. For a past goal, open History.</div></div>
+ <div class="card"><div class="row between"><h3>Goals</h3><button class="link" data-a="goals">History</button></div><div class="grid gg"><label>Daily kcal<input id="goal" inputmode="numeric" value="${goalOn(now).kcal}"></label>${S.prefs.protein ? `<label>Protein g<input id="pgoal" inputmode="numeric" value="${goalOn(now).p || ''}"></label>` : ''}${S.prefs.water ? `<label>Water ml<input id="wgoal" inputmode="numeric" value="${goalOn(now).w || ''}"></label>` : ''}</div>${typeSel('#gtype', goalOn(now).bulk)}<label>Goal weight, kg (optional)<input id="twgoal" inputmode="decimal" value="${goalOn(now).tw || ''}"></label><label class="sw"><span>Protein goal</span><input type="checkbox" role="switch" id="ptrack" ${S.prefs.protein ? 'checked' : ''}></label><label class="sw"><span>Water goal</span><input type="checkbox" role="switch" id="wtrack" ${S.prefs.water ? 'checked' : ''}></label><div class="mut">A new goal starts today. Earlier days keep the goal they had. For a past goal, open History.</div></div>
  <div class="card"><h3>Your data</h3><div class="mut">Stored only in this browser. Export a backup now and then. The CSV uses the Simple Calories layout.</div><div class="mut" id="lastsync"></div>
  <div class="row"><button data-a="json">Back up everything</button><button data-a="csv">Export CSV</button></div>
  <label>Import a CSV or backup file<input id="file" type="file" accept=".csv,.json,text/csv,application/json"></label><textarea id="out" hidden rows="6" style="width:100%"></textarea></div>`;
@@ -769,7 +769,10 @@ const row = (a, id, name, sub, k, fav, kind) =>
 const mrow = (a, m) =>
   row(a, m.id, m.name, mealItems(m).map(itemName).join(', '), mealTotal(m).kcal, !!m.fav, 'meal');
 const frow = (a, x) => row(a, x.id, x.name, per(x), x.kcal, !!x.fav, 'food');
-const favFirst = l => [...l].sort((x, y) => !!y.fav - !!x.fav);
+/* favourites first, then A to Z by name (digits in order, case ignored) so variations of one meal sit together */
+const byName = (x, y) =>
+  x.name.localeCompare(y.name, undefined, {numeric: true, sensitivity: 'base'});
+const favFirst = l => [...l].sort((x, y) => !!y.fav - !!x.fav || byName(x, y));
 const per = f =>
   f.basis === 'unit'
     ? 'per ' + (f.unit || 'serving')

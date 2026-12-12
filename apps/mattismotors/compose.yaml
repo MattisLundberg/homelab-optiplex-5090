@@ -1,0 +1,20 @@
+services:
+  mattismotors:
+    build: .
+    user: "${MATTISMOTORS_UID:-1000}:${MATTISMOTORS_GID:-1000}"
+    ports:
+      - "127.0.0.1:8090:8080"
+    environment:
+      SITE_TITLE: "Cars worth a second look"
+      CONTACT: "${MATTISMOTORS_CONTACT:-}"
+      PHOTOS_PER_CAR: "4"
+      FETCH_PHOTOS: "1"
+    volumes:
+      - "${MATTISMOTORS_PHOTOS:?Set MATTISMOTORS_PHOTOS in .env}:/app/photos"
+      - "./catalog:/app/catalog:ro"
+      - "/etc/localtime:/etc/localtime:ro"
+    logging:
+      driver: journald
+      options:
+        tag: mattismotors
+    restart: unless-stopped

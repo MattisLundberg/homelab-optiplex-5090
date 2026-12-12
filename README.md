@@ -9,6 +9,7 @@ Documentation and apps for my Dell OptiPlex 5090 homelab running Ubuntu Server.
 | [infrastructure/](infrastructure/) | [Hardware](infrastructure/hardware.md), [operating system](infrastructure/operating-system.md), [network and remote access](infrastructure/network-and-remote-access.md) |
 | [apps/mattismat/](apps/mattismat/) | MattisMat, a self-hosted food tracker |
 | [apps/mattismusic/](apps/mattismusic/) | MattisMusic, a self-hosted music server (Navidrome) |
+| [apps/mattismotors/](apps/mattismotors/) | MattisMotors, a showcase of favourite cars |
 | [troubleshooting/](troubleshooting/) | Write-ups of problems and how they were fixed |
 
 See [CHANGELOG.md](CHANGELOG.md) for history.

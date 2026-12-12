@@ -1,0 +1,135 @@
+make;model;years;engine;power;drive;search;note
+Audi;80 GT B1;1973–1976;1.6 L inline-4;100 PS;FWD;Audi 80 GT B1;The sporty two-door version of the first Audi 80.
+Audi;RS2 Avant (B4);1994–1995;2.2 L turbo inline-5;315 PS;AWD;Audi RS2 Avant;The fast wagon built with help from Porsche.
+Audi;RS4 B5;2000–2001;2.7 L twin-turbo V6;380 PS;AWD;Audi RS4 B5 Avant;Cosworth helped develop its engine.
+Audi;RS4 B7;2006–2008;4.2 L V8;420 PS;AWD;Audi RS4 B7;A high-revving naturally aspirated V8.
+Audi;RS4 B8;2012–2015;4.2 L V8;450 PS;AWD;Audi RS4 B8 Avant;The last RS4 with a naturally aspirated V8.
+Audi;RS4 B9;2017–2025;2.9 L twin-turbo V6;450 PS;AWD;Audi RS4 B9 Avant;Back to two turbos.
+Audi;RS6 C5;2002–2004;4.2 L twin-turbo V8;450 PS;AWD;Audi RS6 C5;The first RS6.
+Audi;RS6 C7;2013–2018;4.0 L twin-turbo V8;560 PS;AWD;Audi RS6 C7 Avant;Supercar pace with a wagon boot.
+Audi;A4 Allroad B8.5;2012–2016;2.0 L turbo inline-4;225 PS;AWD;Audi A4 Allroad B8 facelift;Raised A4 Avant for rougher roads.
+Audi;A4 Allroad B9;2016–2025;2.0 L turbo inline-4;252 PS;AWD;Audi A4 Allroad B9;The newer take on the rugged A4 wagon.
+Audi;A6 Allroad C7;2012–2018;3.0 L TDI V6;204–320 PS;AWD;Audi A6 Allroad C7;Air suspension and diesel torque.
+Audi;A6 C7;2011–2014;2.0 L TDI inline-4 (and others);177 PS;FWD / AWD;Audi A6 C7 sedan;The C7 before its facelift.
+Audi;A6 C7.5;2014–2018;2.0 L TDI inline-4 (and others);190 PS;FWD / AWD;Audi A6 C7 facelift;The facelifted C7.
+Audi;RS e-tron GT;2021–2024;Two electric motors;598 PS (646 boost);AWD;Audi RS e-tron GT;Audi's electric grand tourer.
+BMW;3 Series E30;1982–1994;2.5 L inline-6 (325i);170 PS;RWD;BMW E30 325i;The boxy icon.
+BMW;3 Series E36;1990–2000;2.5 L inline-6 (325i);192 PS;RWD;BMW E36 325i;Sleeker, with a clever multi-link rear.
+BMW;3 Series E46;1998–2006;3.0 L inline-6 (330i);231 PS;RWD;BMW E46 330i;Many people's favourite 3 Series.
+BMW;5 Series E34;1988–1995;3.4 L inline-6 (535i);211 PS;RWD;BMW E34;Understated executive sedan.
+Buick;Regal Grand National;1987;3.8 L turbo V6;245 hp;RWD;Buick Grand National;All black, all turbo.
+Citroën;ZX (N2);1991–1998;2.0 L inline-4 (16V);155 PS;FWD;Citroën ZX 16V;A hatch with a passively steering rear axle.
+Dodge;Challenger (1970–1974);1970–1974;7.0 L Hemi V8 (top option);425 hp (gross);RWD;1970 Dodge Challenger;Classic muscle.
+Dodge;Omni GLH-S;1986;2.2 L turbo inline-4;175 hp;FWD;Dodge Omni GLH-S;Shelby's hot version of an economy hatch.
+Ferrari;Testarossa;1984–1991;4.9 L flat-12;390 PS;RWD (mid-engine);Ferrari Testarossa;Side strakes and the 1980s in one shape.
+Ferrari;512 TR;1991–1994;4.9 L flat-12;428 PS;RWD (mid-engine);Ferrari 512 TR;The sharpened Testarossa.
+Ford;Escort XR3i;1982–1990;1.6 L inline-4;105 PS;FWD;Ford Escort XR3i;Fuel-injected hot hatch.
+Ford;Fiesta Mk2 XR2;1984–1989;1.6 L inline-4;96 PS;FWD;Ford Fiesta XR2 Mk2;Small, light and lively.
+Ford;Fiesta Mk3;1989–1997;1.0–1.8 L inline-4;45–133 PS;FWD;Ford Fiesta Mk3;The third-generation supermini.
+Ford;GT (2005-2006);2005–2006;5.4 L supercharged V8;550 hp;RWD (mid-engine);Ford GT 2005;A modern tribute to the GT40.
+Ford;GT (2017-2022);2017–2022;3.5 L twin-turbo V6;647–660 hp;RWD (mid-engine);Ford GT 2017;Carbon body and flying buttresses.
+Honda;Accord CB7;1990–1993;2.2 L inline-4;130–150 PS;FWD;Honda Accord CB7;Dependable and tidy.
+Honda;Civic EF;1987–1991;1.6 L VTEC inline-4 (SiR);160 PS;FWD;Honda Civic EF SiR;Where VTEC met the Civic.
+Honda;Civic EG;1991–1995;1.6 L VTEC inline-4 (SiR);160 PS;FWD;Honda Civic EG hatchback;A tuner favourite.
+Honda;Civic EK;1995–2000;1.6 L VTEC inline-4 (SiR);160–170 PS;FWD;Honda Civic EK hatchback;The late-1990s Civic.
+Honda;Integra DC2;1993–2001;1.8 L VTEC inline-4 (top trim);170 hp;FWD;Honda Integra DC2 coupe;Sharp coupe with a great chassis.
+Honda;Integra Type R DC2;1995–2001;1.8 L VTEC inline-4;190–200 PS;FWD;Integra Type R DC2;Often called one of the best front-drive cars.
+Honda;Integra Type R DC5;2001–2006;2.0 L i-VTEC inline-4;220 PS;FWD;Honda Integra Type R DC5;K20 power and Brembo brakes.
+Honda;NSX NA1;1990–1997;3.0 L VTEC V6;274–280 PS;RWD (mid-engine);Honda NSX NA1;The everyday supercar with an aluminium body.
+Honda;Prelude 3rd Generation (BA4/BA5/BA7);1987–1991;2.0–2.1 L inline-4;up to 145 PS;FWD;Honda Prelude third generation;Offered four-wheel steering.
+Honda;S2000 AP1;1999–2003;2.0 L VTEC inline-4;240–250 PS;RWD;Honda S2000 AP1;Revs to about 9,000 rpm.
+Honda;S2000 AP2;2004–2009;2.0–2.2 L VTEC inline-4;237–241 PS;RWD;Honda S2000 AP2;Revised suspension and styling.
+Hyundai;N Vision 74;2022 (concept);Hydrogen fuel cell hybrid, two motors;680+ PS;RWD;Hyundai N Vision 74;A concept inspired by the 1974 Pony Coupé.
+Isuzu;Piazza / Impulse JR120;1981–1990;2.0 L turbo inline-4 (top trim);150 PS;RWD;Isuzu Piazza;Styled by Giorgetto Giugiaro.
+Lamborghini;Countach LP500 S;1982–1985;4.8 L V12;375 PS;RWD (mid-engine);Lamborghini Countach LP500 S;The poster car.
+Lamborghini;Countach 5000 QV;1985–1988;5.2 L V12;455 PS;RWD (mid-engine);Lamborghini Countach 5000 Quattrovalvole;Four valves per cylinder.
+Lamborghini;Diablo SE30;1993–1994;5.7 L V12;525 PS;RWD (mid-engine);Lamborghini Diablo SE30;30th anniversary special.
+Lamborghini;Diablo SV;1995–1999;5.7 L V12;510 PS;RWD (mid-engine);Lamborghini Diablo SV;The rear-drive Super Veloce.
+Lancia;Delta HF Integrale Evoluzione I;1991–1992;2.0 L turbo inline-4;210 PS;AWD;Lancia Delta HF Integrale Evoluzione;Rally homologation hero.
+Lancia;Delta HF Integrale Evoluzione II;1993–1994;2.0 L turbo inline-4;215 PS;AWD;Lancia Delta Integrale Evoluzione II;The final Integrale.
+Lexus;CT 200h;2011–2022;1.8 L hybrid inline-4;136 PS;FWD;Lexus CT 200h;Compact premium hybrid.
+Lexus;IS 300 (XE10);2001–2005;3.0 L inline-6 (2JZ-GE);214 PS;RWD;Lexus IS 300 XE10;Straight-six sports sedan.
+Lexus;LS 400 (UCF20);1995–2000;4.0 L V8;260–290 hp;RWD;Lexus LS 400 UCF20;Famously quiet.
+Lexus;RC 300h;2014–2025;2.5 L hybrid inline-4;223 PS;RWD;Lexus RC 300h;Hybrid coupe.
+Mazda;RX-7 FB;1978–1985;1.1 L twin-rotor (12A);100–135 PS;RWD;Mazda RX-7 FB;The first RX-7.
+Mazda;RX-7 FC;1985–1992;1.3 L twin-rotor (13B);150–205 PS;RWD;Mazda RX-7 FC;Second generation, turbo available.
+Mazda;RX-7 FD;1992–2002;1.3 L twin-turbo rotary (13B-REW);255–280 PS;RWD;Mazda RX-7 FD;Sequential twin turbos and timeless curves.
+Mercedes-Benz;190E (W201);1982–1993;1.8–2.6 L (4 and 6 cyl.);105–235 PS;RWD;Mercedes-Benz 190E W201;Compact and overbuilt.
+Mercedes-Benz;300E (W124);1985–1993;3.0 L inline-6;188 PS;RWD;Mercedes-Benz 300E W124;Built to run forever.
+Mercedes-Benz;500E (W124);1991–1994;5.0 L V8;326 PS;RWD;Mercedes-Benz 500E W124;Assembled with help from Porsche.
+Mitsubishi;3000GT / GTO (Z16A);1990–2000;3.0 L twin-turbo V6 (top trim);280 PS;AWD;Mitsubishi GTO Z16A;Loaded with 1990s technology.
+Mitsubishi;Eclipse 2G;1995–1999;2.0 L turbo inline-4 (GSX);210 hp;AWD;Mitsubishi Eclipse GSX second generation;The curvy second generation.
+Mitsubishi;Lancer Evolution I;1992–1993;2.0 L turbo inline-4;250 PS;AWD;Mitsubishi Lancer Evolution I;Where the Evo story starts.
+Mitsubishi;Lancer Evolution II;1994;2.0 L turbo inline-4;260 PS;AWD;Mitsubishi Lancer Evolution II;A quick refinement.
+Mitsubishi;Lancer Evolution III;1995;2.0 L turbo inline-4;270 PS;AWD;Mitsubishi Lancer Evolution III;Bigger wing, more boost.
+Mitsubishi;Lancer Evolution IV;1996–1998;2.0 L turbo inline-4;280 PS;AWD;Mitsubishi Lancer Evolution IV;A new platform.
+Mitsubishi;Lancer Evolution V;1998;2.0 L turbo inline-4;280 PS;AWD;Mitsubishi Lancer Evolution V;Wider track.
+Mitsubishi;Lancer Evolution VI;1999–2001;2.0 L turbo inline-4;280 PS;AWD;Mitsubishi Lancer Evolution VI;Includes the Tommi Mäkinen Edition.
+Mitsubishi;FTO (DE2A/DE3A);1994–2000;2.0 L MIVEC V6 (top trim);200 PS;FWD;Mitsubishi FTO;Japan Car of the Year 1994–95.
+Mitsubishi;Galant VR-4 (E38A/E39A);1988–1992;2.0 L turbo inline-4;up to 240 PS;AWD;Mitsubishi Galant VR-4 E39A;The Evo's forerunner.
+Mitsubishi;Galant VR-4 (EC5A);1996–2002;2.5 L twin-turbo V6;280 PS;AWD;Mitsubishi Galant VR-4 EC5A;A fast and subtle flagship.
+Mitsubishi;Starion (A180/A187);1982–1989;2.0–2.6 L turbo inline-4;170–200 PS;RWD;Mitsubishi Starion;Wide-arched turbo coupe.
+Nissan;350Z (Z33);2002–2008;3.5 L V6;280–313 PS;RWD;Nissan 350Z;The Z car revived.
+Nissan;370Z (Z34);2009–2020;3.7 L V6;328–344 PS;RWD;Nissan 370Z;Shorter and sharper.
+Nissan;Cefiro A31;1988–1994;2.0 L turbo inline-6 (top trim);205 PS;RWD;Nissan Cefiro A31;A drifter's sedan.
+Nissan;Cefiro A32;1994–1998;2.0–3.0 L V6;up to 220 PS;FWD;Nissan Cefiro A32;Smooth V6 sedan.
+Nissan;Liberta Villa N13;1986–1990;1.3–1.7 L inline-4;55–85 PS;FWD;Nissan Liberta Villa N13;A Japanese-market cousin of the Pulsar.
+Nissan;Pulsar GTI-R (N14);1990–1994;2.0 L turbo inline-4;230 PS;AWD;Nissan Pulsar GTI-R;A rally special with a huge bonnet scoop.
+Nissan;Sentra B13;1990–1994;1.6–2.0 L inline-4;110–140 hp;FWD;Nissan Sentra B13;The SE-R version has a following.
+Nissan;Skyline R31;1985–1990;2.0 L inline-6 (turbo available);up to 210 PS;RWD;Nissan Skyline R31;Debut of the RB engine family in Skylines.
+Nissan;Skyline R32;1989–1994;2.6 L twin-turbo inline-6 (GT-R);280 PS;AWD (GT-R);Nissan Skyline R32 GT-R;The return of the GT-R.
+Nissan;Skyline R33;1993–1998;2.6 L twin-turbo inline-6 (GT-R);280 PS;AWD (GT-R);Nissan Skyline R33 GT-R;Bigger and very stable.
+Nissan;Skyline R34;1998–2002;2.6 L twin-turbo inline-6 (GT-R);280 PS;AWD (GT-R);Nissan Skyline R34 GT-R;A screen and video game legend.
+Nissan;Silvia S12;1983–1988;1.8–2.0 L inline-4;100–190 PS;RWD;Nissan Silvia S12;Wedge shape with pop-up lights.
+Nissan;Silvia S13;1988–1994;1.8–2.0 L turbo inline-4;175–205 PS;RWD;Nissan Silvia S13;A drifting staple.
+Nissan;Silvia S14;1993–1998;2.0 L turbo inline-4;220 PS;RWD;Nissan Silvia S14;Wider than the S13.
+Nissan;Silvia S15;1999–2002;2.0 L turbo inline-4;250 PS;RWD;Nissan Silvia S15;The last Silvia.
+Opel;Calibra A;1989–1997;2.0–2.5 L (turbo available);115–204 PS;FWD / AWD;Opel Calibra;Very slippery aerodynamics.
+Opel;Kadett GSi E;1984–1991;1.8–2.0 L inline-4;115–150 PS;FWD;Opel Kadett E GSi;Hot hatch with a digital dash option.
+Opel;Lotus Omega;1990–1992;3.6 L twin-turbo inline-6;377 PS;RWD;Lotus Omega Carlton;A sedan that alarmed the newspapers.
+Opel;Vectra A;1988–1995;1.4–2.5 L;75–204 PS;FWD / AWD;Opel Vectra A;The family car of its day.
+Peugeot;205 GTI;1984–1994;1.6–1.9 L inline-4;105–130 PS;FWD;Peugeot 205 GTI;A hot hatch benchmark.
+Porsche;911 Turbo 3.0 (930);1975–1977;3.0 L turbo flat-6;260 PS;RWD (rear-engine);Porsche 930 Turbo 3.0;The first 911 Turbo.
+Porsche;911 Turbo 3.3 (930);1978–1989;3.3 L turbo flat-6;300 PS;RWD (rear-engine);Porsche 930 Turbo 3.3;Added an intercooler under the tail.
+Porsche;911 GT3 RS (996);2003–2005;3.6 L flat-6;381 PS;RWD (rear-engine);Porsche 996 GT3 RS;Lightweight track special.
+Porsche;911 GT3 RS (992);2022–present;4.0 L flat-6;525 PS;RWD (rear-engine);Porsche 992 GT3 RS;Aerodynamics first.
+Renault;5 Turbo Mk2;1983–1986;1.4 L turbo inline-4;160 PS;RWD (mid-engine);Renault 5 Turbo 2;The engine sits where the back seats were.
+Renault;5 GT Turbo;1985–1991;1.4 L turbo inline-4;115–120 PS;FWD;Renault 5 GT Turbo;Light and boosty.
+Renault;Clio V6;2001–2005;3.0 L V6;230–255 PS;RWD (mid-engine);Renault Clio V6;A supermini with a V6 behind the seats.
+Renault;Espace Mk1;1984–1991;2.0–2.2 L inline-4;88–120 PS;FWD / AWD;Renault Espace I;An early European people carrier.
+Škoda;Octavia III (5E);2013–2020;1.0–2.0 L petrol and diesel;85–245 PS;FWD / AWD;Škoda Octavia III;Practical above all.
+Subaru;Forester SF (1st Generation);1997–2002;2.0–2.5 L flat-4;122–250 PS;AWD;Subaru Forester SF;Wagon meets SUV.
+Subaru;Impreza WRX STI GC8;1994–2000;2.0 L turbo flat-4;250–280 PS;AWD;Subaru Impreza WRX STI GC8;Blue paint and gold wheels territory.
+Subaru;Impreza WRX STI (2011, GR/GV);2011;2.5 L turbo flat-4;300–305 PS;AWD;2011 Subaru Impreza WRX STI;Hatch or sedan.
+Subaru;Leone GL Wagon;1979–1994;1.6–1.8 L flat-4;70–135 PS;FWD / AWD;Subaru Leone wagon;An early four-wheel-drive wagon.
+Subaru;Justy G3X;2003–2007;1.3–1.5 L inline-4;92–99 PS;AWD;Subaru G3X Justy;Based on the Suzuki Ignis.
+Subaru;Justy (1st Generation, pre-1990);1984–1989;1.0–1.2 L inline-3;55–73 PS;FWD / AWD;Subaru Justy first generation;Tiny, with optional four-wheel drive.
+Subaru;XT / Alcyone (AX);1985–1991;1.8 L flat-4 or 2.7 L flat-6;97–145 hp;FWD / AWD;Subaru XT Alcyone;A wild aircraft-style wedge.
+Suzuki;Baleno GLX (1998);1998;1.6 L inline-4;96 PS;FWD;Suzuki Baleno 1998;Simple and light.
+Suzuki;Ignis FH;2000–2008;1.3–1.5 L inline-4;83–99 PS;FWD / AWD;Suzuki Ignis;Upright little hatch.
+Suzuki;Liana;2001–2007;1.3–1.6 L inline-4;90–107 PS;FWD / AWD;Suzuki Liana;Known as a television test-track car.
+Toyota;AE86 Sprinter Trueno;1983–1987;1.6 L inline-4 (4A-GE);130 PS;RWD;Toyota Sprinter Trueno AE86;Pop-up headlights.
+Toyota;AE86 Corolla Levin;1983–1987;1.6 L inline-4 (4A-GE);130 PS;RWD;Toyota Corolla Levin AE86;The fixed-headlight twin.
+Toyota;Celica A60;1981–1985;1.6–2.4 L inline-4;86–150 PS;RWD;Toyota Celica A60;Angular third generation.
+Toyota;Celica T160;1985–1989;1.6–2.0 L inline-4;up to 185 PS;FWD / AWD;Toyota Celica T160;The Celica goes front-wheel drive.
+Toyota;GT86 (ZN6);2012–2020;2.0 L flat-4;200 PS;RWD;Toyota GT86;Light, low and simple.
+Toyota;Chaser JZX100;1996–2001;2.5 L turbo inline-6 (1JZ-GTE);280 PS;RWD;Toyota Chaser JZX100;The sporty one of three siblings.
+Toyota;Mark II JZX100;1996–2000;2.5 L turbo inline-6 (1JZ-GTE);280 PS;RWD;Toyota Mark II JZX100;The classic nameplate.
+Toyota;Cresta JZX100;1996–2001;2.5 L turbo inline-6 (1JZ-GTE);280 PS;RWD;Toyota Cresta JZX100;The dressier sibling.
+Toyota;MR2 AW11;1984–1989;1.6 L inline-4 (supercharger available);112–145 PS;RWD (mid-engine);Toyota MR2 AW11;Affordable mid-engine fun.
+Toyota;MR2 SW20;1989–1999;2.0 L inline-4 (turbo available);up to 245 PS;RWD (mid-engine);Toyota MR2 SW20;Looks like a small exotic.
+Toyota;MR2 ZZW30;1999–2007;1.8 L inline-4;140 PS;RWD (mid-engine);Toyota MR2 ZZW30;The open-top third generation.
+Toyota;Soarer Z10;1981–1985;2.0–2.8 L inline-6;up to 170 PS;RWD;Toyota Soarer Z10;Luxury coupe full of gadgets.
+Toyota;Supra A60 (Mk II);1981–1986;2.8 L inline-6 (5M-GE);170–180 PS;RWD;Toyota Supra A60;Long nose, sharp lines.
+Toyota;Supra A70 (Mk III);1986–1993;3.0 L inline-6 (turbo available);204–280 PS;RWD;Toyota Supra A70;The Supra splits from the Celica.
+Toyota;Supra A80 (Mk IV);1993–2002;3.0 L twin-turbo inline-6 (2JZ-GTE);280–330 PS;RWD;Toyota Supra A80;Home of the 2JZ.
+Venturi;260 Atlantique;1991–1995;2.8 L turbo V6;260 PS;RWD (mid-engine);Venturi Atlantique 260;A rare French sports car.
+Venturi;400 GT;1994–1997;3.0 L twin-turbo V6;408 PS;RWD (mid-engine);Venturi 400 GT;Road version of a racing Venturi.
+Volvo;740;1984–1992;2.0–2.4 L (turbo available);82–200 PS;RWD;Volvo 740;The square that lasts.
+Volvo;S90 T8;2016–present;2.0 L plug-in hybrid inline-4;390–455 PS;AWD;Volvo S90;Calm and quick.
+Volvo;V90 T8;2016–present;2.0 L plug-in hybrid inline-4;390–455 PS;AWD;Volvo V90;A very handsome wagon.
+Volkswagen;Golf Mk1 GTI;1976–1983;1.6–1.8 L inline-4;110–112 PS;FWD;Volkswagen Golf I GTI;The car that popularised the hot hatch.
+Volkswagen;Scirocco Mk1;1974–1981;1.1–1.6 L inline-4;50–110 PS;FWD;Volkswagen Scirocco I;Giugiaro styling.
+Volkswagen;Scirocco Mk2;1981–1992;1.3–1.8 L inline-4;60–139 PS;FWD;Volkswagen Scirocco II;Smoother second act.
+Volkswagen;Scirocco Mk3;2008–2017;1.4–2.0 L turbo inline-4;122–280 PS;FWD;Volkswagen Scirocco III;The name returns.
+Volkswagen;Corrado (Typ 509);1988–1995;1.8 L supercharged or 2.9 L VR6;160–190 PS;FWD;Volkswagen Corrado;A spoiler that raises itself.

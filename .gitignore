@@ -2,6 +2,7 @@
 data/
 *.csv
 !apps/mattismat/tests/fixtures/*.csv
+!apps/mattismotors/catalog/cars.csv
 *backup*.json
 .env
 __pycache__/

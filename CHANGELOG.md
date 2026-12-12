@@ -2,6 +2,10 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-12 – MattisMotors car showcase
+
+- Added [apps/mattismotors/](apps/mattismotors/): a self-hosted site showing 134 favourite cars, with specs and photos from Wikimedia Commons, on 127.0.0.1:8090 and served to the tailnet only, on HTTPS port 8444.
+
 ## 2026-12-12 – MattisMusic music server
 
 - Added [apps/mattismusic/](apps/mattismusic/): Docker Compose setup for a self-hosted music server, pinned to Navidrome 0.65.0, on 127.0.0.1:4533 and served to the tailnet only, on HTTPS port 8443.

@@ -46,7 +46,7 @@ sudo tailscale funnel reset
 sudo tailscale serve --bg 8080
 ```
 
-`reset` clears all Funnel configuration on the machine.
+`reset` clears all Funnel configuration on the machine, including the [Navidrome](../../navidrome/) address; set that up again afterwards.
 
 ## Blocking countries, and where to keep the address
 

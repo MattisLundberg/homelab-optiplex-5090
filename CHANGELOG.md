@@ -2,6 +2,10 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-12 – Navidrome music server
+
+- Added [apps/navidrome/](apps/navidrome/): Docker Compose setup for a self-hosted music server, pinned to Navidrome 0.65.0, on 127.0.0.1:4533 and served to the tailnet only, on HTTPS port 8443.
+
 ## 2026-12-12 – MattisMat 3.2.4: remove old storage fallbacks
 
 - Removed the code that moved data from the app's first name (`pantrylog.*`) and from the time before accounts (unsuffixed `mattismat.*`) into the owner's account at login. Both phones have long since moved over. A device that still held data under the old keys and was never opened since would no longer pick it up; the server copy is unaffected.

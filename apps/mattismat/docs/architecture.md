@@ -76,7 +76,7 @@ Adding an app file means adding it to `STATIC` in `server.py`, to `FILES` in `sw
 
 ## Compatibility code
 
-`pantrylog.*` and unsuffixed `mattismat.*` localStorage keys and the `50414E54` ID prefix in CSV exports come from the app's first name (Pantry Log). The ID prefix must stay so old exports are still recognised. The localStorage fallbacks can be removed once every device has loaded the app since the rename.
+The `50414E54` ID prefix in CSV exports comes from the app's first name (Pantry Log) and must stay, so old exports are still recognised. The `pantrylog.*` and unsuffixed `mattismat.*` localStorage keys from before accounts were adopted by the owner's first login; that code was removed in 3.2.4.
 
 ## Data size and sync cost
 

@@ -2,6 +2,11 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-12 – MattisMat 3.2.4: remove old storage fallbacks
+
+- Removed the code that moved data from the app's first name (`pantrylog.*`) and from the time before accounts (unsuffixed `mattismat.*`) into the owner's account at login. Both phones have long since moved over. A device that still held data under the old keys and was never opened since would no longer pick it up; the server copy is unaffected.
+- No change to the data format, the server or the CSV export (the ID prefix stays).
+
 ## 2026-12-12 – MattisMat runs in Docker
 
 - MattisMat moved from a systemd service to a Docker container. The data folder (`~/mattismat/data`), the port (127.0.0.1:8080) and the Tailscale Serve address are the same, so accounts, sessions and the installed phone apps were not affected. The app itself did not change (still 3.2.3).

@@ -1,6 +1,6 @@
 /* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
-const VERSION = '3.2.3',
-  UPDATED = '2026-12-10';
+const VERSION = '3.2.4',
+  UPDATED = '2026-12-12';
 /* each account has its own storage on this device */
 const USER = (() => {
   try {
@@ -2005,17 +2005,6 @@ function showLogin(message) {
 }
 const post = (url, body) =>
   fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: J(body)});
-/* the owner takes over whatever this device stored before there were accounts */
-function adopt(name) {
-  [
-    ['mattismat.v1', ['mattismat.v1', 'pantrylog.v1']],
-    ['mattismat.sync', ['mattismat.sync', 'pantrylog.sync']]
-  ].forEach(([to, from]) => {
-    const t = from.map(k => localStorage.getItem(k)).find(Boolean);
-    if (t && !localStorage.getItem(to + '.' + name)) localStorage.setItem(to + '.' + name, t);
-    from.forEach(k => localStorage.removeItem(k));
-  });
-}
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'loginform') return;
   e.preventDefault();
@@ -2027,9 +2016,6 @@ document.addEventListener('submit', async e => {
       return showLogin('Too many attempts. Wait a while, or ask the owner to unlock the account.');
     if (!res.ok) return showLogin('Wrong name or PIN.');
     const who = await res.json();
-    try {
-      if (who.owner) adopt(who.user);
-    } catch (x) {}
     switchTo(who.user);
   } catch (x) {
     showLogin('Cannot reach the server.');

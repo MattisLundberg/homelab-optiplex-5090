@@ -433,13 +433,6 @@ def run(url, manage_users):
         assert "Last synced 5 min ago" in a.inner_text("#lastsync")
         a.evaluate("document.activeElement.blur()"); a.wait_for_timeout(1500); assert "just now" in a.inner_text("#lastsync")
 
-        # upgrading a device that has data from before accounts
-        old = browser.new_context().new_page(); old.goto(url); old.wait_for_selector("#loginform")
-        old.evaluate("""localStorage.setItem('mattismat.v1', JSON.stringify({goal:2100,pgoal:0,foods:[],meals:[],log:[{id:'offline1',date:'2026-01-01',slot:'Lunch',name:'Offline',detail:'',kcal:1,p:0,c:0,f:0}]}));
-            localStorage.setItem('mattismat.sync', JSON.stringify({goal:2100,pgoal:0,foods:[],meals:[],log:[]}))""")
-        old.fill("#lname", "owner"); old.fill("#lpin", "4826"); old.click("#loginform button")
-        old.wait_for_selector("#addbtn"); old.wait_for_timeout(1200)
-        assert old.evaluate("S.log.some(e => e.id === 'offline1') && !localStorage.getItem('mattismat.v1')")
         for page in (a, b):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert not errors, errors

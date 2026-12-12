@@ -16,6 +16,5 @@ See [CHANGELOG.md](CHANGELOG.md) for history.
 
 - Verify the BIOS AC recovery setting (power on after a power cut).
 - Identify and put the second drive (`sda`) to use.
-- Install Docker and test the MattisMat container setup.
 - Monitoring, automated backups, network-wide DNS and virtualization experiments.
 - Move from Wi-Fi to a wired Ethernet connection.

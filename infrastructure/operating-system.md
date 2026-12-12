@@ -20,6 +20,7 @@
 |---|---|
 | OpenSSH Server | Remote administration |
 | Tailscale | Secure remote networking |
+| Docker Engine and Compose | Runs the apps in containers, see [`apps/`](../apps/); container logs are capped in `/etc/docker/daemon.json` |
 | Netplan | Network configuration |
 
 Applications are listed under [`apps/`](../apps/).

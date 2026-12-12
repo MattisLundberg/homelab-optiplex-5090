@@ -7,135 +7,20 @@ Everything about installing, updating and looking after the server. For what the
 | What | Location |
 |---|---|
 | Source of truth for the code | this repository, `apps/mattismat/` |
-| Running copy on the server | `~/mattismat/` |
 | Food data | `~/mattismat/data/users/<name>/data.json` (never commit this) |
 | Accounts, sessions, lockouts | `users.json`, `sessions.json`, `attempts.json` in `~/mattismat/data/` |
-| Service | `mattismat.service` (systemd) |
+| Server | Docker container `mattismat`, built from `Dockerfile` and started by `compose.yaml`, on 127.0.0.1:8080 |
+| Container settings | `.env` in this folder (not committed; copy `.env.example`) |
 | Address | shown by `tailscale serve status` |
 
-## First-time setup
+The data folder is plugged into the container, so deleting or rebuilding the container never touches your data. `~/mattismat/` may also hold the old systemd copy of the app (see [Going back to systemd](#going-back-to-systemd)); it is unused while the container runs.
 
-On the server:
+## Installing Docker
 
-```bash
-git clone https://github.com/MattisLundberg/homelab-optiplex-5090.git ~/homelab-optiplex-5090
-bash ~/homelab-optiplex-5090/apps/mattismat/deploy.sh
-```
-
-An existing `~/mattismat/data` folder is kept. Then create accounts (below). On a brand new server, also publish it to your tailnet:
+Use Docker's own package source, not Ubuntu's `docker.io` or the snap. Follow [Install Docker Engine on Ubuntu](https://docs.docker.com/engine/install/ubuntu/); at the time of writing:
 
 ```bash
-sudo tailscale serve --bg 8080
-tailscale serve status
-```
-
-On iPhone, open the address in Safari and choose Share, then Add to Home Screen.
-
-## Updating
-
-Commit and push your change, then on the server:
-
-```bash
-cd ~/homelab-optiplex-5090
-git pull
-bash apps/mattismat/deploy.sh
-```
-
-Reload the app on each device (an installed phone app picks up the update the next time it is opened with a connection). This is for the systemd setup; for Docker see [Docker](#docker-not-yet-tested).
-
-## Rolling back
-
-```bash
-cd ~/homelab-optiplex-5090
-git log --oneline
-git revert <commit>      # then push, or just redeploy locally
-bash apps/mattismat/deploy.sh
-```
-
-## Accounts
-
-Run on the server, as your normal user:
-
-```bash
-cd ~/mattismat
-python3 manage_users.py add mattis --adopt-existing   # first account, keeps existing data
-python3 manage_users.py add kari                      # more accounts, starting empty
-python3 manage_users.py set-pin kari                  # also logs that user out everywhere
-python3 manage_users.py unlock kari
-python3 manage_users.py remove kari                   # their data folder is kept
-python3 manage_users.py list
-```
-
-- PINs are 4 to 8 digits. Obvious ones are rejected. Use 6 for anything public.
-- Users change their own PIN under **Settings, Change PIN**, using the current one. This logs their other devices out. Wrong current PINs count toward the lockout.
-- Give new users a temporary PIN and ask them to change it. A forgotten PIN is reset with `set-pin`.
-- Wrong PINs lock the account for 15 minutes after 5 tries, 1 hour after 10, 24 hours after 15, and until `unlock` after 20. A successful login resets the count.
-- After 30 wrong tries across all names within 15 minutes, all new logins pause. `unlock <name>` clears this too.
-- A login lasts 90 days on that device. Locks do not affect devices already logged in.
-- On iPhone, the home screen app asks for its own login, separate from Safari.
-- Log out in Settings. This removes that account's cached data from the device.
-- The server owner can read everyone's data. Tell the people you invite.
-
-## Backups and restore
-
-- The server keeps `backup-YYYY-MM-DD.json` (state before that day's first change) and `deploy.sh` keeps `pre-deploy-*.json`. Neither is pruned.
-- Both are on the same disk. From your laptop, copy them elsewhere now and then:
-  `scp -r mattis@optiplex-5090:mattismat/data ~/mattismat-backup`
-- Server backups are per user, in `data/users/<name>/`. A full copy of `data/` includes PIN hashes and sessions, so keep it private.
-- Restore: log in as that user and, in **Settings**, import a **Back up everything** file or a server backup. For a server file, first extract its `data` object:
-
-```bash
-python3 -c 'import json,sys;print(json.dumps(json.load(open(sys.argv[1]))["data"]))' backup-YYYY-MM-DD.json > restore-backup.json
-```
-
-Importing a full backup replaces the current data.
-
-## Troubleshooting
-
-```bash
-systemctl status mattismat
-journalctl -u mattismat -n 50
-curl -si http://127.0.0.1:8080/api/data | head -n 1   # 401 means running
-python3 ~/mattismat/manage_users.py list
-tailscale serve status
-```
-
-If the address stops answering after months, check whether the server's Tailscale key has expired in the admin console.
-
-## Reading the logs
-
-The server writes one line per event to the system journal. PINs are never logged, and ordinary page loads are not logged.
-
-```bash
-journalctl -u mattismat -n 100                 # latest events
-journalctl -u mattismat --since today
-journalctl -u mattismat --since yesterday | grep -E "Login ok|Logout|PIN changed"
-journalctl -u mattismat | grep "Failed"        # wrong PINs and locked accounts
-journalctl -u mattismat -f                     # follow live; Ctrl+C to stop
-```
-
-| Line | Meaning |
-|---|---|
-| `Login ok 'name'` | someone logged in |
-| `Failed login (401) for 'name'` | wrong PIN |
-| `Failed login (429) for 'name'` | refused because the account or all logins are locked |
-| `Failed PIN change (403) for 'name'` | wrong current PIN when changing it |
-| `Logout 'name'`, `PIN changed 'name'` | as written |
-
-Each line has a time. The log does not record IP addresses: Funnel passes requests to the server from the machine itself, so the server cannot see who is visiting. To see when someone last used the app, look for their last `Login ok`; a device that stays logged in does not produce one.
-
-If the journal keeps nothing after a reboot, run `sudo mkdir -p /var/log/journal && sudo systemctl restart systemd-journald`. Use `journalctl --disk-usage` to check its size.
-
-## Docker (not yet tested)
-
-The `Dockerfile`, `compose.yaml` and `.env.example` in this folder are ready, but **the image has not been built or run yet**. The systemd setup above is the one in use.
-
-### 1. Install Docker
-
-Follow [Install Docker Engine on Ubuntu](https://docs.docker.com/engine/install/ubuntu/) (26.04 LTS is supported). At the time of writing:
-
-```bash
-sudo apt update
+sudo apt update && sudo apt upgrade
 sudo apt install ca-certificates curl
 sudo install -m 0755 -d /etc/apt/keyrings
 sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
@@ -153,50 +38,170 @@ REPO
 sudo apt update
 sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 sudo docker run hello-world
+sudo systemctl is-enabled docker     # should say: enabled
 ```
 
-### 2. Configure
+Docker keeps container logs forever by default. To cap them, put this in `/etc/docker/daemon.json` and run `sudo systemctl restart docker`:
+
+```json
+{
+  "log-driver": "local",
+  "log-opts": { "max-size": "10m", "max-file": "3" }
+}
+```
+
+Commands here use `sudo docker`. Adding yourself to the `docker` group would skip `sudo`, but that group is effectively root access, so it is not done.
+
+## First-time setup
+
+On the server, after installing Docker:
+
+```bash
+git clone https://github.com/MattisLundberg/homelab-optiplex-5090.git ~/homelab-optiplex-5090
+cd ~/homelab-optiplex-5090/apps/mattismat
+cp .env.example .env
+id                       # your uid and gid
+nano .env                # uid, gid and the path of the data folder
+mkdir -p ~/mattismat/data
+sudo docker compose up -d --build
+sudo docker compose ps   # STATUS should say Up
+```
+
+An existing data folder is kept. The uid and gid in `.env` must match the owner of the data folder (`ls -ln ~/mattismat/data`), because the container runs as that user. Then create accounts (below). On a brand new server, also publish it to your tailnet:
+
+```bash
+sudo tailscale serve --bg 8080
+tailscale serve status
+```
+
+On iPhone, open the address in Safari and choose Share, then Add to Home Screen.
+
+## Updating
+
+Commit and push your change, then on the server:
 
 ```bash
 cd ~/homelab-optiplex-5090
 git pull
+cp -a ~/mattismat/data ~/mattismat-data-$(date +%F)    # safety copy
 cd apps/mattismat
-cp .env.example .env
-id            # put your uid and gid in .env
-nano .env     # check MATTISMAT_DATA points at your data folder
-ls ~/mattismat/data
+sudo docker compose up -d --build
 ```
 
-On a server with no data yet, create the folder first with `mkdir -p ~/mattismat/data`.
+Reload the app on each device (an installed phone app picks up the update the next time it is opened with a connection). The safety copies are not pruned, so delete old ones now and then.
 
-### 3. Switch over
+## Rolling back
 
 ```bash
-cp -a ~/mattismat/data ~/mattismat-data-before-docker
-sudo docker compose build
-sudo systemctl disable --now mattismat
-sudo docker compose up -d
-sudo docker compose ps
-curl -si http://127.0.0.1:8080/api/data | head -n 1   # 401 means running
+cd ~/homelab-optiplex-5090
+git log --oneline
+git revert <commit>      # then push, or just redeploy locally
+cd apps/mattismat
+sudo docker compose up -d --build
 ```
 
-Tailscale Serve already points at port 8080, so the address stays the same.
+## Accounts
 
-### Day to day
+Run on the server, as your normal user. The server runs inside the container, so the commands go through it:
 
 ```bash
 cd ~/homelab-optiplex-5090/apps/mattismat
-sudo docker compose exec mattismat python3 manage_users.py list      # accounts
-sudo docker compose logs --tail 100 mattismat                        # logs
-cd ~/homelab-optiplex-5090 && git pull
-cd apps/mattismat && sudo docker compose up -d --build               # update
+sudo docker compose exec mattismat python3 manage_users.py add mattis --adopt-existing   # first account, keeps existing data
+sudo docker compose exec mattismat python3 manage_users.py add kari                      # more accounts, starting empty
+sudo docker compose exec mattismat python3 manage_users.py set-pin kari                  # also logs that user out everywhere
+sudo docker compose exec mattismat python3 manage_users.py unlock kari
+sudo docker compose exec mattismat python3 manage_users.py remove kari                   # their data folder is kept
+sudo docker compose exec mattismat python3 manage_users.py list
 ```
 
-### Going back to systemd
+- PINs are 4 to 8 digits. Obvious ones are rejected. Use 6 for anything public.
+- Users change their own PIN under **Settings, Change PIN**, using the current one. This logs their other devices out. Wrong current PINs count toward the lockout.
+- Give new users a temporary PIN and ask them to change it. A forgotten PIN is reset with `set-pin`.
+- Wrong PINs lock the account for 15 minutes after 5 tries, 1 hour after 10, 24 hours after 15, and until `unlock` after 20. A successful login resets the count.
+- After 30 wrong tries across all names within 15 minutes, all new logins pause. `unlock <name>` clears this too.
+- A login lasts 90 days on that device. Locks do not affect devices already logged in.
+- On iPhone, the home screen app asks for its own login, separate from Safari.
+- Log out in Settings. This removes that account's cached data from the device.
+- The server owner can read everyone's data. Tell the people you invite.
+
+## Backups and restore
+
+- The server keeps `backup-YYYY-MM-DD.json` (state before that day's first change). The safety copy in [Updating](#updating) is a full copy of the data folder. Neither is pruned.
+- Both are on the same disk. From your laptop, copy them elsewhere now and then:
+  `scp -r mattis@optiplex-5090:mattismat/data ~/mattismat-backup`
+- Server backups are per user, in `data/users/<name>/`. A full copy of `data/` includes PIN hashes and sessions, so keep it private.
+- Restore: log in as that user and, in **Settings**, import a **Back up everything** file or a server backup. For a server file, first extract its `data` object:
 
 ```bash
-sudo docker compose down
-sudo systemctl enable --now mattismat
+python3 -c 'import json,sys;print(json.dumps(json.load(open(sys.argv[1]))["data"]))' backup-YYYY-MM-DD.json > restore-backup.json
 ```
 
-Both setups use the same data folder. Never run both at once.
+Importing a full backup replaces the current data.
+
+## Troubleshooting
+
+```bash
+cd ~/homelab-optiplex-5090/apps/mattismat
+sudo docker compose ps                                 # STATUS should say Up
+journalctl -t mattismat -n 50
+curl -si http://127.0.0.1:8080/api/data | head -n 1    # 401 means running
+sudo docker compose exec mattismat python3 manage_users.py list
+tailscale serve status
+```
+
+Common causes when something is wrong after a change to `.env`: a typo in `MATTISMAT_DATA` (the container starts with an empty folder and the app says "No accounts yet"), or a uid in `.env` that does not match the owner of the data folder (permission errors in the logs). To restart, stop or start the container: `sudo docker compose restart`, `stop`, `start`.
+
+If the address stops answering after months, check whether the server's Tailscale key has expired in the admin console.
+
+## Reading the logs
+
+The server writes one line per event. The container sends its output to the system journal (`logging` in `compose.yaml`), so the lines survive updates and restarts. PINs are never logged, and ordinary page loads are not logged.
+
+```bash
+journalctl -t mattismat -n 100                 # latest events
+journalctl -t mattismat --since today
+journalctl -t mattismat --since yesterday | grep -E "Login ok|Logout|PIN changed"
+journalctl -t mattismat | grep "Failed"        # wrong PINs and locked accounts
+journalctl -t mattismat -f                     # follow live; Ctrl+C to stop
+```
+
+| Line | Meaning |
+|---|---|
+| `Login ok 'name'` | someone logged in |
+| `Failed login (401) for 'name'` | wrong PIN |
+| `Failed login (429) for 'name'` | refused because the account or all logins are locked |
+| `Failed PIN change (403) for 'name'` | wrong current PIN when changing it |
+| `Logout 'name'`, `PIN changed 'name'` | as written |
+
+Each line has a time. The log does not record IP addresses: Funnel passes requests to the server from the machine itself, so the server cannot see who is visiting. To see when someone last used the app, look for their last `Login ok`; a device that stays logged in does not produce one.
+
+If the journal keeps nothing after a reboot, run `sudo mkdir -p /var/log/journal && sudo systemctl restart systemd-journald`. Use `journalctl --disk-usage` to check its size.
+
+## Moving from systemd
+
+MattisMat first ran as a systemd service (`mattismat.service`, installed by `deploy.sh` and `install.sh`). It moved to Docker in December 2026 with the same data folder and the same port, so the address, the accounts and the installed phone apps did not change. The steps, for reference or for repeating on another server:
+
+```bash
+cp -a ~/mattismat/data ~/mattismat-data-before-docker   # safety copy
+cd ~/homelab-optiplex-5090/apps/mattismat
+sudo docker compose build                               # the old service keeps running
+sudo systemctl disable --now mattismat                  # stop it and keep it off at boot
+sudo docker compose up -d
+sudo docker compose ps
+curl -si http://127.0.0.1:8080/api/data | head -n 1     # 401 means running
+```
+
+Never run the service and the container at the same time. Port 8080 allows only one of them, and `deploy.sh` refuses to run while the service is disabled.
+
+## Going back to systemd
+
+Both setups use the same data folder, so nothing is lost:
+
+```bash
+cd ~/homelab-optiplex-5090/apps/mattismat
+sudo docker compose down
+sudo systemctl enable --now mattismat
+bash deploy.sh      # the service runs the copy in ~/mattismat/, which is out of date after months in Docker
+```
+
+`deploy.sh` and `install.sh` are the systemd way of updating and installing and are kept for this. With the service, the commands in the sections above change: update with `bash apps/mattismat/deploy.sh` (it keeps `pre-deploy-*.json` copies of the data), accounts with `python3 ~/mattismat/manage_users.py`, and logs with `journalctl -u mattismat`.

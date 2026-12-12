@@ -66,8 +66,8 @@ If you want real filtering, the options all involve more work and more risk: put
 6. **Keep copies of `~/mattismat/data` on another machine.** It holds PIN hashes, so keep the copies private.
 7. **Tell users you can read their data**, and remove accounts you no longer need with `manage_users.py remove`.
 8. **Turn Funnel off** while you are not using it for anyone.
-9. The service runs as your normal user. If someone found a flaw in the server, they would have that user's access. Running it in Docker, or adding systemd sandboxing options, would limit that; neither is set up yet.
+9. **Done:** the server runs in a Docker container, as your normal user's uid, with only the data folder plugged in. The container publishes its port on 127.0.0.1 only. If someone found a flaw in the server, they would reach the container and the data folder, not the rest of the machine. Do not add yourself to the `docker` group: it is effectively root access.
 
 ## Ideas for later
 
-A maintained web framework and server, per-address rate limits (first check what client address Funnel passes on).
+Hardening the container further (read-only filesystem, dropped capabilities). A maintained web framework and server, per-address rate limits (first check what client address Funnel passes on).

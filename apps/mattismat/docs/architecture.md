@@ -7,7 +7,7 @@
 | Server storage | `data/users/<name>/data.json` |
 | Accounts | `auth.py`, managed with `manage_users.py` |
 | Device storage | `localStorage`: `mattismat.user`, `mattismat.v1.<name>`, `mattismat.sync.<name>` |
-| Process | systemd, listening on 127.0.0.1:8080 |
+| Process | Docker container (`Dockerfile`, `compose.yaml`), listening on 127.0.0.1:8080; see [operations.md](operations.md) |
 | Access | Tailscale Serve (HTTPS) |
 
 ## Code map (`app.js`)

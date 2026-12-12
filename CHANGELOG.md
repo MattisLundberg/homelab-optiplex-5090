@@ -2,6 +2,13 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-12 – MattisMat runs in Docker
+
+- MattisMat moved from a systemd service to a Docker container. The data folder (`~/mattismat/data`), the port (127.0.0.1:8080) and the Tailscale Serve address are the same, so accounts, sessions and the installed phone apps were not affected. The app itself did not change (still 3.2.3).
+- `compose.yaml` sends the container's logs to the system journal (read them with `journalctl -t mattismat`, as before, and they survive updates) and shares the server's time zone, so the daily `backup-YYYY-MM-DD.json` names use the local date.
+- Docker Engine and Compose are installed from Docker's own package source, with container logs capped at 10 MB by 3 files.
+- Updating, accounts and logs now go through Docker; the commands are in [operations.md](apps/mattismat/docs/operations.md). The systemd setup (`deploy.sh`, `install.sh`) is kept as the way back and is described there. The security checklist item about running in a container is done.
+
 ## 2026-12-10 – MattisMat 3.2.3: back to the simple top of the page
 
 - The blur under the status bar on the iPhone app is drawn by iOS 26 and cannot be removed or shortened from the page, so it is accepted. The three attempts (3.1.0, 3.2.1, 3.2.2) are removed: the `#topcover` element and its test, and the viewport meta has `viewport-fit=cover` again. The page looks as it did before them.

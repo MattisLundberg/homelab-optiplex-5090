@@ -65,4 +65,4 @@ Export: **Settings, Your data, Export CSV** (Simple Calories layout). Import: **
 
 ## Running it
 
-Installing the server, updating, accounts, backups, logs and Docker are in [docs/operations.md](docs/operations.md). Public access and security are in [docs/security.md](docs/security.md). How the app is built is in [docs/architecture.md](docs/architecture.md).
+Installing the server, updating, accounts, backups and logs are in [docs/operations.md](docs/operations.md). Public access and security are in [docs/security.md](docs/security.md). How the app is built is in [docs/architecture.md](docs/architecture.md).

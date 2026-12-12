@@ -26,4 +26,4 @@ Read `README.md` and `docs/architecture.md` first; `docs/operations.md` covers r
 
 ## Possible next steps
 
-Docker switch-over; running the tests automatically on every push; backups kept off the server; splitting the log by month when the data passes about 2 MB (see docs/architecture.md).
+Running the tests automatically on every push; backups kept off the server; splitting the log by month when the data passes about 2 MB (see docs/architecture.md).

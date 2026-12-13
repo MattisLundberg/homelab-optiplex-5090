@@ -1,6 +1,6 @@
 # MattisMotors
 
-A self-hosted showcase of my favourite cars, with photos and specs. It runs in Docker and is reachable only inside the tailnet.
+A self-hosted showcase of my favourite cars, with photos and specs. It runs in Docker and, set up as below, is reachable only inside the tailnet.
 
 ## Features
 
@@ -41,4 +41,4 @@ Open the address ending in `:8444` from `tailscale serve status`. Photos arrive 
 
 ## Running it
 
-Photos, the car list, updating and troubleshooting are in [docs/operations.md](docs/operations.md). How the app is built is in [docs/architecture.md](docs/architecture.md).
+Settings, photos, the car list, updating, public access and troubleshooting are in [docs/operations.md](docs/operations.md). How the app is built is in [docs/architecture.md](docs/architecture.md).

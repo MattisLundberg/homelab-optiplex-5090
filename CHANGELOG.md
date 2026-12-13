@@ -2,6 +2,11 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-13 – MattisMotors documentation
+
+- [operations.md](apps/mattismotors/docs/operations.md) now covers adding cars, settings, keeping your own photos, security limits and optional public access with Funnel on port 10000.
+- The MattisMat security notes mention that resetting Funnel also removes the MattisMotors address. No code changes.
+
 ## 2026-12-12 – MattisMotors car showcase
 
 - Added [apps/mattismotors/](apps/mattismotors/): a self-hosted site showing 134 favourite cars, with specs and photos from Wikimedia Commons, on 127.0.0.1:8090 and served to the tailnet only, on HTTPS port 8444.

@@ -46,7 +46,7 @@ sudo tailscale funnel reset
 sudo tailscale serve --bg 8080
 ```
 
-`reset` clears all Funnel configuration on the machine, including the [MattisMusic](../../mattismusic/) address; set that up again afterwards.
+`reset` clears all Funnel configuration on the machine, including the [MattisMusic](../../mattismusic/) and [MattisMotors](../../mattismotors/) addresses; set those up again afterwards.
 
 ## Blocking countries, and where to keep the address
 

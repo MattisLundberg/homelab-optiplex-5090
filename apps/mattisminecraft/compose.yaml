@@ -1,0 +1,29 @@
+services:
+  minecraft:
+    image: itzg/minecraft-server:latest
+    tty: true
+    stdin_open: true
+    ports:
+      - "25565:25565" # the Minecraft port; reachable on your home network and tailnet, not the internet
+    environment:
+      EULA: "TRUE"          # you accept Mojang's EULA: https://aka.ms/MinecraftEULA
+      TYPE: "FABRIC"        # installs the Fabric mod loader, so mods can be added any time
+      VERSION: "LATEST"     # pin to a number after the first start, see below
+      MEMORY: "8G"
+      TZ: "Europe/Oslo"
+      UID: "${MINECRAFT_UID:-1000}"
+      GID: "${MINECRAFT_GID:-1000}"
+      DIFFICULTY: "normal"
+      MAX_PLAYERS: "10"
+      MOTD: "Homelab Minecraft"
+      ENABLE_WHITELIST: "TRUE"   # only players you add can join
+      ENFORCE_WHITELIST: "TRUE"
+      # Server mods, downloaded from Modrinth on start. Names are the ones in the modrinth.com address.
+      MODRINTH_PROJECTS: |
+        fabric-api
+        lithium
+      MODRINTH_DOWNLOAD_DEPENDENCIES: "required"
+    volumes:
+      - "${MINECRAFT_DATA:?Copy .env.example to .env and set MINECRAFT_DATA}:/data"
+    stop_grace_period: 1m # give it time to save the world when stopping
+    restart: unless-stopped

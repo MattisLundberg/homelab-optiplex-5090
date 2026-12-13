@@ -42,6 +42,6 @@ sudo tailscale serve --bg 8080
 tailscale serve status
 ```
 
-[MattisMusic](../apps/mattismusic/) has its own address on port 8443, and [MattisMotors](../apps/mattismotors/) on port 8444.
+[MattisMotors](../apps/mattismotors/) has its own address on port 8444.
 
 To open MattisMat to people outside the tailnet, see [security and public access](../apps/mattismat/docs/security.md).

@@ -2,6 +2,10 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-13 – MattisMusic removed
+
+- Removed `apps/mattismusic/`; the music is kept on a music player instead. HTTPS port 8443 is free again.
+
 ## 2026-12-13 – Second drive and nightly MattisMat backups
 
 - The SATA drive (`sda`) is mounted at `/mnt/storage` and now has a purpose: backups and, later, media. New [storage.md](infrastructure/storage.md) describes the drives, the folder layout, the mount options and how to make a folder for a container. The hardware, operating system and README pages link to it.
@@ -20,7 +24,7 @@ Significant changes to the homelab and its apps, newest first.
 
 ## 2026-12-12 – MattisMusic music server
 
-- Added [apps/mattismusic/](apps/mattismusic/): Docker Compose setup for a self-hosted music server, pinned to Navidrome 0.65.0, on 127.0.0.1:4533 and served to the tailnet only, on HTTPS port 8443.
+- Added `apps/mattismusic/`: Docker Compose setup for a self-hosted music server, pinned to Navidrome 0.65.0, on 127.0.0.1:4533 and served to the tailnet only, on HTTPS port 8443.
 
 ## 2026-12-12 – MattisMat 3.2.4: remove old storage fallbacks
 

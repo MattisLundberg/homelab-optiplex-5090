@@ -150,7 +150,7 @@ sudo docker compose restart
 
 ## Public access with Funnel
 
-The [setup](../README.md#2-start-it) uses Tailscale Serve, which keeps the site inside the tailnet. Funnel makes it public. It only works on ports 443, 8443 and 10000, and MattisMat and MattisMusic use the first two, so MattisMotors takes 10000.
+The [setup](../README.md#2-start-it) uses Tailscale Serve, which keeps the site inside the tailnet. Funnel makes it public. It only works on ports 443, 8443 and 10000, and MattisMat uses 443, so MattisMotors takes 10000.
 
 Before turning it on, check your own photos for license plates, your home and people.
 

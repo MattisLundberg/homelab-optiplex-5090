@@ -12,6 +12,7 @@
 - Runs headless: no monitor, keyboard or mouse needed.
 - SSH and Tailscale start automatically at boot. The Ethernet interface does not block startup.
 - Sleep and hibernation are disabled, because the machine is meant to run continuously.
+- The second drive is mounted at `/mnt/storage`; see [storage.md](storage.md).
 - BIOS AC recovery (power on after a power cut): still to be verified.
 
 ## Installed software

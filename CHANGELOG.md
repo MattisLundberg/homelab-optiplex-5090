@@ -2,6 +2,13 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-13 – Second drive and nightly MattisMat backups
+
+- The SATA drive (`sda`) is mounted at `/mnt/storage` and now has a purpose: backups and, later, media. New [storage.md](infrastructure/storage.md) describes the drives, the folder layout, the mount options and how to make a folder for a container. The hardware, operating system and README pages link to it.
+- New `apps/mattismat/backup.sh` saves the whole data folder as a `.tar.gz` in `/mnt/storage/backups/mattismat/` and deletes backups older than 30 days. Cron runs it every night at 03:15; the setup is in [operations.md](apps/mattismat/docs/operations.md#backups-and-restore). It refuses to run when the second drive is not mounted, deletes old files only after a new one is saved, and logs to the journal (`journalctl -t mattismat-backup`). Restoring is described there too.
+- The update steps now run `backup.sh` instead of copying the data folder by hand.
+- MattisMusic and MattisMotors are not backed up: the music exists elsewhere and the photos can be downloaded again.
+
 ## 2026-12-13 – MattisMotors documentation
 
 - [operations.md](apps/mattismotors/docs/operations.md) now covers adding cars, settings, keeping your own photos, security limits and optional public access with Funnel on port 10000.

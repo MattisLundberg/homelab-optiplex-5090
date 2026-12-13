@@ -32,9 +32,10 @@ Dell OptiPlex 5090 Micro, used as a dedicated homelab server. See [operating-sys
 | Device | Capacity | Purpose |
 |---|---|---|
 | nvme0n1 | 238.5 GB | Ubuntu installation |
-| sda | 238.5 GB | Not yet identified |
+| sda | 238.5 GB | Backups and media, see [storage.md](storage.md) |
 
 | Partition | Size | Mount point |
 |---|---|---|
 | nvme0n1p1 | 1 GB | /boot/efi |
 | nvme0n1p2 | 237.4 GB | / |
+| sda (whole drive, ext4, no partitions) | 238.5 GB | /mnt/storage |

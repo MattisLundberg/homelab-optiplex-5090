@@ -10,6 +10,7 @@ Everything about installing, updating and looking after the server. For what the
 | Food data | `~/mattismat/data/users/<name>/data.json` (never commit this) |
 | Accounts, sessions, lockouts | `users.json`, `sessions.json`, `attempts.json` in `~/mattismat/data/` |
 | Server | Docker container `mattismat`, built from `Dockerfile` and started by `compose.yaml`, on 127.0.0.1:8080 |
+| Backups | `/mnt/storage/backups/mattismat/`, on the second drive; nightly by `backup.sh`, kept 30 days |
 | Container settings | `.env` in this folder (not committed; copy `.env.example`) |
 | Address | shown by `tailscale serve status` |
 
@@ -83,12 +84,12 @@ Commit and push your change, then on the server:
 ```bash
 cd ~/homelab-optiplex-5090
 git pull
-cp -a ~/mattismat/data ~/mattismat-data-$(date +%F)    # safety copy
 cd apps/mattismat
+bash backup.sh                                   # safety copy of the data
 sudo docker compose up -d --build
 ```
 
-Reload the app on each device (an installed phone app picks up the update the next time it is opened with a connection). The safety copies are not pruned, so delete old ones now and then.
+Reload the app on each device (an installed phone app picks up the update the next time it is opened with a connection). The backup goes to the second drive and old ones are removed automatically (see [Backups and restore](#backups-and-restore)).
 
 ## Rolling back
 
@@ -126,11 +127,26 @@ sudo docker compose exec mattismat python3 manage_users.py list
 
 ## Backups and restore
 
-- The server keeps `backup-YYYY-MM-DD.json` (state before that day's first change). The safety copy in [Updating](#updating) is a full copy of the data folder. Neither is pruned.
-- Both are on the same disk. From your laptop, copy them elsewhere now and then:
-  `scp -r mattis@optiplex-5090:mattismat/data ~/mattismat-backup`
+- `backup.sh` saves the whole data folder as `mattismat-YYYY-MM-DD-HHMM.tar.gz` in `/mnt/storage/backups/mattismat/` (the second drive, see [storage](../../../infrastructure/storage.md)) and deletes the ones older than 30 days. It refuses to run if the second drive is not mounted, and it only deletes old files after the new one is saved. Run it by hand before an update (it is part of [Updating](#updating)) or any time.
+- Every night at 03:15 cron runs it. Set it up once, as your normal user:
+
+```bash
+mkdir -p /mnt/storage/backups/mattismat
+chmod +x ~/homelab-optiplex-5090/apps/mattismat/backup.sh
+crontab -e     # pick nano if asked, add this line at the end, save and exit
+```
+
+```
+15 3 * * * /home/mattis/homelab-optiplex-5090/apps/mattismat/backup.sh
+```
+
+  Check that it works: `bash backup.sh` once, then `ls -lh /mnt/storage/backups/mattismat` and `journalctl -t mattismat-backup`. A `FAILED` line there means a night was missed.
+- The server also keeps its own `backup-YYYY-MM-DD.json` (state before that day's first change) next to each user's data, not pruned.
+- Both are on the same machine. From your laptop, copy them elsewhere now and then:
+  `scp -r mattis@optiplex-5090:/mnt/storage/backups/mattismat ~/mattismat-backup`
 - Server backups are per user, in `data/users/<name>/`. A full copy of `data/` includes PIN hashes and sessions, so keep it private.
-- Restore: log in as that user and, in **Settings**, import a **Back up everything** file or a server backup. For a server file, first extract its `data` object:
+- Restore a whole backup: stop the container (`sudo docker compose stop`), unpack it into a temporary folder (`mkdir /tmp/restore && tar -xzf <file> -C /tmp/restore`), copy it over the live data (`rsync -a --delete /tmp/restore/data/ ~/mattismat/data/`), and start it again.
+- Restore one user's food data: log in as that user and, in **Settings**, import a **Back up everything** file or a server backup. For a server file, first extract its `data` object:
 
 ```bash
 python3 -c 'import json,sys;print(json.dumps(json.load(open(sys.argv[1]))["data"]))' backup-YYYY-MM-DD.json > restore-backup.json
@@ -182,8 +198,8 @@ If the journal keeps nothing after a reboot, run `sudo mkdir -p /var/log/journal
 MattisMat first ran as a systemd service (`mattismat.service`, installed by `deploy.sh` and `install.sh`). It moved to Docker in December 2026 with the same data folder and the same port, so the address, the accounts and the installed phone apps did not change. The steps, for reference or for repeating on another server:
 
 ```bash
-cp -a ~/mattismat/data ~/mattismat-data-before-docker   # safety copy
 cd ~/homelab-optiplex-5090/apps/mattismat
+bash backup.sh                                          # safety copy
 sudo docker compose build                               # the old service keeps running
 sudo systemctl disable --now mattismat                  # stop it and keep it off at boot
 sudo docker compose up -d

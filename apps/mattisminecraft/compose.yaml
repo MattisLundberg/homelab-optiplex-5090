@@ -4,7 +4,7 @@ services:
     tty: true
     stdin_open: true
     ports:
-      - "25565:25565" # the Minecraft port; reachable on your home network and tailnet, not the internet
+      - "25565:25565" # the Minecraft port; reachable on your home network and tailnet. Playit (below) forwards to it; there is no router port forward
     environment:
       EULA: "TRUE"          # you accept Mojang's EULA: https://aka.ms/MinecraftEULA
       TYPE: "FABRIC"        # installs the Fabric mod loader, so mods can be added any time
@@ -26,4 +26,16 @@ services:
     volumes:
       - "${MINECRAFT_DATA:?Copy .env.example to .env and set MINECRAFT_DATA}:/data"
     stop_grace_period: 1m # give it time to save the world when stopping
+    restart: unless-stopped
+
+  # Playit.gg: gives friends a public address without Tailscale. See the README, "Playit".
+  playit:
+    image: ghcr.io/playit-cloud/playit-agent:latest # pin to a version number once it works
+    network_mode: host # so the agent can reach the server on 127.0.0.1:25565
+    environment:
+      SECRET_KEY: "${PLAYIT_SECRET:?Set PLAYIT_SECRET in .env, see the README}"
+    logging:
+      driver: journald
+      options:
+        tag: playit
     restart: unless-stopped

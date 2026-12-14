@@ -1,11 +1,11 @@
 # MattisMinecraft
 
-A Minecraft Java Edition server for me and a few friends. It runs in Docker with the [itzg/minecraft-server](https://docker-minecraft-server.readthedocs.io/en/latest/) image, with the Fabric mod loader and a whitelist. Friends reach it through Tailscale; see [Letting friends in](#letting-friends-in).
+A Minecraft Java Edition server for me and a few friends. It runs in Docker with the [itzg/minecraft-server](https://docker-minecraft-server.readthedocs.io/en/latest/) image, with the Fabric mod loader and a whitelist. Friends reach it through Tailscale or through a public Playit address; see [Letting friends in](#letting-friends-in).
 
 | What | Location |
 |---|---|
 | World, mods, whitelist, server settings | `~/mattisminecraft/data` on the server (never commit this) |
-| Container | `minecraft`, port 25565 |
+| Containers | `minecraft` (port 25565) and `playit` (the Playit agent) |
 | Settings | `compose.yaml` here, and `.env` (not committed; copy `.env.example`) |
 | Backups | `/mnt/storage/backups/mattisminecraft/`, made by hand (see [Backups](#backups)) |
 
@@ -128,6 +128,10 @@ To restore: stop the server, move the current `~/mattisminecraft/data` aside, un
 
 ## Letting friends in
 
+There are two ways in, and both can be on at the same time: [Tailscale](#tailscale), private and a little more setup for each friend, and [Playit](#playit), a public address that needs nothing installed.
+
+### Tailscale
+
 Friends connect through Tailscale machine sharing, which gives each of them access to the server only, from their own free Tailscale account. The one-time setup of the access policy and the sharing steps are in [network and remote access](../../infrastructure/network-and-remote-access.md#sharing-the-minecraft-server). **Lock the policy down before sharing the server.**
 
 Each friend then:
@@ -138,6 +142,21 @@ Each friend then:
 4. Keeps Tailscale switched on while playing.
 
 You also add their Minecraft name to the whitelist. To remove someone, revoke their share and run `mcc whitelist remove Name`.
+
+### Playit
+
+[Playit.gg](https://playit.gg/) gives the server a public address. A small agent on the server connects out to Playit, and friends type the Playit address into Minecraft with nothing to install. It runs as the second container in `compose.yaml`, next to the server.
+
+Set it up once:
+
+1. Create an account at [playit.gg](https://playit.gg/) and, in the dashboard, add a new agent. Choose the Docker option and copy its secret key.
+2. Put the key in `.env` on the server (`nano .env`, the line `PLAYIT_SECRET=`). Never commit it.
+3. Start both containers: `cd ~/homelab-optiplex-5090/apps/mattisminecraft && sudo docker compose up -d`. `sudo docker compose ps` should list `minecraft` and `playit` as Up, and `journalctl -t playit -n 20` shows the agent connecting.
+4. In the dashboard, add a tunnel for the agent: Minecraft Java, pointing at local address `127.0.0.1`, port `25565`. Playit then shows the public address to give your friends.
+
+The whitelist still decides who can join. The agent uses the server's network (`network_mode: host`) so it can reach `127.0.0.1:25565`; that means the key gives whoever holds the Playit account a way to point a tunnel at other local ports, so keep the key private and do not reuse the password. The server is reachable from the whole internet while the tunnel exists, so keep the whitelist on, keep the version up to date and stop the tunnel (`sudo docker compose stop playit`) while nobody plays if you want. Playit relays the game traffic and may change its free plan, see its site.
+
+If the key leaks, delete the agent in the dashboard and make a new one. To remove Playit, delete the `playit` block from `compose.yaml` and run `sudo docker compose up -d --remove-orphans`.
 
 ## Troubleshooting
 

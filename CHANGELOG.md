@@ -6,6 +6,7 @@ Significant changes to the homelab and its apps, newest first.
 
 - New [README](apps/mattisminecraft/README.md) for `apps/mattisminecraft/`: setup, pinning the version, a short `mcc` alias for the console, whitelist and game commands, mods, manual backups and how friends join. `compose.yaml` now pins `VERSION: "26.4"`, the version the server already runs (the pin had been made on the server only, so the repo still said `LATEST`).
 - [network-and-remote-access.md](infrastructure/network-and-remote-access.md) has a new section on sharing the server with Tailscale machine sharing and the access policy that limits shared friends to port 25565.
+- The Playit agent is added to `compose.yaml` as a second container, so friends can also join through a public Playit address without installing Tailscale. It needs `PLAYIT_SECRET` in `.env`, and the README explains the setup and the trade-offs. Tailscale sharing keeps working next to it.
 - Minecraft backups go to `/mnt/storage/backups/mattisminecraft/` ([storage.md](infrastructure/storage.md)). They are made by hand; there is no automatic backup yet.
 - Added a `CLAUDE.md` for the app and a row in the root README.
 

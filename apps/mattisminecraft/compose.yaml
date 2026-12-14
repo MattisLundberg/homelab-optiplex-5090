@@ -8,7 +8,7 @@ services:
     environment:
       EULA: "TRUE"          # you accept Mojang's EULA: https://aka.ms/MinecraftEULA
       TYPE: "FABRIC"        # installs the Fabric mod loader, so mods can be added any time
-      VERSION: "LATEST"     # pin to a number after the first start, see below
+      VERSION: "26.4"       # pinned: a restart never upgrades the world; see the README before changing it
       MEMORY: "8G"
       TZ: "Europe/Oslo"
       UID: "${MINECRAFT_UID:-1000}"

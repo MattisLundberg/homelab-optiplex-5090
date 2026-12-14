@@ -2,6 +2,13 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-14 – MattisMinecraft documentation
+
+- New [README](apps/mattisminecraft/README.md) for `apps/mattisminecraft/`: setup, pinning the version, a short `mcc` alias for the console, whitelist and game commands, mods, manual backups and how friends join. `compose.yaml` now pins `VERSION: "26.4"`, the version the server already runs (the pin had been made on the server only, so the repo still said `LATEST`).
+- [network-and-remote-access.md](infrastructure/network-and-remote-access.md) has a new section on sharing the server with Tailscale machine sharing and the access policy that limits shared friends to port 25565.
+- Minecraft backups go to `/mnt/storage/backups/mattisminecraft/` ([storage.md](infrastructure/storage.md)). They are made by hand; there is no automatic backup yet.
+- Added a `CLAUDE.md` for the app and a row in the root README.
+
 ## 2026-12-13 – MattisMusic removed
 
 - Removed `apps/mattismusic/`; the music is kept on a music player instead. HTTPS port 8443 is free again.

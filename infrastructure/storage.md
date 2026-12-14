@@ -16,6 +16,7 @@ Live data stays on the NVMe drive. Backups and large media go on the SATA drive,
 | Folder | Contents |
 |---|---|
 | `backups/mattismat/` | Nightly `.tar.gz` backups of `~/mattismat/data`, made by `backup.sh` and kept for 30 days; see [MattisMat operations](../apps/mattismat/docs/operations.md#backups-and-restore) |
+| `backups/mattisminecraft/` | Manual `.tar.gz` backups of the Minecraft world, not pruned; see [MattisMinecraft](../apps/mattisminecraft/README.md#backups) |
 | `media/` | Reserved for media files |
 
 Nothing in these folders is committed to the repository. Backups of MattisMat hold PIN hashes and everyone's food data, so keep them private.

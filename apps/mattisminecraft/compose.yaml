@@ -22,6 +22,7 @@ services:
       MODRINTH_PROJECTS: |
         fabric-api
         lithium
+        distanthorizons:3.4.1-26.4
       MODRINTH_DOWNLOAD_DEPENDENCIES: "required"
     volumes:
       - "${MINECRAFT_DATA:?Copy .env.example to .env and set MINECRAFT_DATA}:/data"

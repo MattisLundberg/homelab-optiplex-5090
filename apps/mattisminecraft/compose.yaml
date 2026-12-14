@@ -1,6 +1,6 @@
 services:
   minecraft:
-    image: itzg/minecraft-server:latest
+    image: itzg/minecraft-server@sha256:024db339c6352f0949bc176fe918bf422bdfbf7e408b93014ca5432071574ff5
     tty: true
     stdin_open: true
     ports:
@@ -15,7 +15,7 @@ services:
       GID: "${MINECRAFT_GID:-1000}"
       DIFFICULTY: "normal"
       MAX_PLAYERS: "10"
-      MOTD: "Homelab Minecraft"
+      MOTD: "MattisMinecraft\nHomelab Server"
       ENABLE_WHITELIST: "TRUE"   # only players you add can join
       ENFORCE_WHITELIST: "TRUE"
       # Server mods, downloaded from Modrinth on start. Names are the ones in the modrinth.com address.
@@ -30,7 +30,7 @@ services:
 
   # Playit.gg: gives friends a public address without Tailscale. See the README, "Playit".
   playit:
-    image: ghcr.io/playit-cloud/playit-agent:latest # pin to a version number once it works
+    image: ghcr.io/playit-cloud/playit-agent@sha256:687c4c49cfff72715f61b2ab4a0a2cde8b4c26dafb717ab2f9f4d848ab0f234b
     network_mode: host # so the agent can reach the server on 127.0.0.1:25565
     environment:
       SECRET_KEY: "${PLAYIT_SECRET:?Set PLAYIT_SECRET in .env, see the README}"

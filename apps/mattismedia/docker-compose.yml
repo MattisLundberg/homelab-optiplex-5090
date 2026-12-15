@@ -1,0 +1,173 @@
+# *arr media stack: Prowlarr, Sonarr, Radarr, Lidarr, Bindery, qBittorrent (via VPN), Jellyfin, Seerr.
+# See README.md for first-run setup. Copy .env.example to .env and fill it in before starting.
+#
+# All services share ONE mount of ${DATA_ROOT} at /data so that finished downloads can be
+# hardlinked into the library instead of copied (instant, and no double disk usage).
+
+name: mattismedia
+
+services:
+  # --- VPN + torrent client ---------------------------------------------------------------
+  # qBittorrent has no network of its own: all its traffic goes through gluetun.
+  # If the VPN drops, qBittorrent loses connectivity instead of leaking your real IP.
+  gluetun:
+    image: qmcgaw/gluetun:latest
+    container_name: gluetun
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      - TZ=${TZ}
+      - VPN_SERVICE_PROVIDER=${VPN_SERVICE_PROVIDER}
+      - VPN_TYPE=${VPN_TYPE:-wireguard}
+      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY:-}
+      - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES:-}
+      - OPENVPN_USER=${OPENVPN_USER:-}
+      - OPENVPN_PASSWORD=${OPENVPN_PASSWORD:-}
+      - SERVER_COUNTRIES=${SERVER_COUNTRIES:-}
+      - VPN_PORT_FORWARDING=${VPN_PORT_FORWARDING:-off}
+    ports:
+      # qBittorrent's web UI is published here because it shares gluetun's network.
+      - "${BIND_ADDR:-127.0.0.1}:8081:8081"
+    volumes:
+      - ./config/gluetun:/gluetun
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    restart: unless-stopped
+    network_mode: "service:gluetun"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+      # 8080 is already used by MattisMat on this host, so qBittorrent uses 8081.
+      - WEBUI_PORT=8081
+    volumes:
+      - ./config/qbittorrent:/config
+      - ${DATA_ROOT}/torrents:/data/torrents
+
+  # --- Indexers ---------------------------------------------------------------------------
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    restart: unless-stopped
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ./config/prowlarr:/config
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:9696:9696"
+
+  # Solves Cloudflare challenges for indexers that need it. Reached internally at http://flaresolverr:8191
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ}
+      - LOG_LEVEL=info
+
+  # --- Managers ---------------------------------------------------------------------------
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    restart: unless-stopped
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ./config/sonarr:/config
+      - ${DATA_ROOT}:/data
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:8989:8989"
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    restart: unless-stopped
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ./config/radarr:/config
+      - ${DATA_ROOT}:/data
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:7878:7878"
+
+  lidarr:
+    image: lscr.io/linuxserver/lidarr:latest
+    container_name: lidarr
+    restart: unless-stopped
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ./config/lidarr:/config
+      - ${DATA_ROOT}:/data
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:8686:8686"
+
+  # Readarr was retired in June 2025; Bindery is a maintained replacement for ebooks.
+  # The image is distroless and cannot switch user at runtime, so `user:` sets the file owner.
+  bindery:
+    image: ghcr.io/vavallee/bindery:latest
+    container_name: bindery
+    restart: unless-stopped
+    user: "${PUID}:${PGID}"
+    environment:
+      - BINDERY_PUID=${PUID}
+      - BINDERY_PGID=${PGID}
+      - BINDERY_DOWNLOAD_DIR=/data/torrents/books
+      - BINDERY_LIBRARY_DIR=/data/media/books
+    volumes:
+      - ./config/bindery:/config
+      - ${DATA_ROOT}:/data
+    ports:
+      # Web UI, API and OPDS catalogue for e-reader apps.
+      - "${BIND_ADDR:-127.0.0.1}:8787:8787"
+
+  # --- Hosting and requests ---------------------------------------------------------------
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    restart: unless-stopped
+    user: "${PUID}:${PGID}"
+    environment:
+      - TZ=${TZ}
+    volumes:
+      - ./config/jellyfin:/config
+      - ./cache/jellyfin:/cache
+      - ${DATA_ROOT}/media:/data/media:ro
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:8096:8096"
+    # Intel QuickSync hardware transcoding. Remove these two keys if /dev/dri does not exist.
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${RENDER_GID:-109}"
+
+  # Request manager for movies and TV (successor to Overseerr and Jellyseerr).
+  seerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    container_name: seerr
+    init: true
+    restart: unless-stopped
+    user: "${PUID}:${PGID}"
+    environment:
+      - TZ=${TZ}
+      - LOG_LEVEL=info
+    volumes:
+      - ./config/seerr:/app/config
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:5055:5055"

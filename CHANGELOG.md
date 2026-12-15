@@ -2,6 +2,11 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-15
+
+- Added MattisMedia, an *arr media stack, in `apps/mattismedia/`: Prowlarr, Sonarr, Radarr, Lidarr, Bindery (ebooks), qBittorrent behind a gluetun VPN container, Jellyfin and Seerr. Prepared but not deployed yet, pending a VPN subscription.
+- Media and downloads use the second disk at `/mnt/storage` (new `torrents/` folder next to `media/` and `backups/`).
+
 ## 2026-12-14 – MattisMinecraft documentation
 
 - New [README](apps/mattisminecraft/README.md) for `apps/mattisminecraft/`: setup, pinning the version, a short `mcc` alias for the console, whitelist and game commands, mods, manual backups and how friends join. `compose.yaml` now pins `VERSION: "26.4"`, the version the server already runs (the pin had been made on the server only, so the repo still said `LATEST`).

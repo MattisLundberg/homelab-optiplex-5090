@@ -1,6 +1,6 @@
 /* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
-const VERSION = '3.2.4',
-  UPDATED = '2026-12-12';
+const VERSION = '3.3.0',
+  UPDATED = '2026-12-14';
 /* each account has its own storage on this device */
 const USER = (() => {
   try {
@@ -404,7 +404,7 @@ const shiftMonth = (s, n) => {
   d.setMonth(d.getMonth() + n);
   return iso(d);
 };
-function cell(d, weekday) {
+function cell(d, weekday, alt) {
   const es = S.log.filter(e => e.date === d),
     k = Math.round(sum(es).kcal),
     G = goalOn(d),
@@ -412,21 +412,53 @@ function cell(d, weekday) {
     st = !es.length ? '' : (G.bulk ? k < gk : k > gk) ? 'missed' : 'met',
     dt = new Date(d + 'T12:00'),
     now = iso(new Date());
-  return `<button class="${st} ${d === day ? 'sel' : ''} ${d === now ? 'now' : ''}" data-a="goto" data-v="${d}" title="${es.length ? k + ' of ' + gk + ' kcal' : goalText(G)}" aria-label="${dt.toDateString()}, ${es.length ? k + ' of ' + gk + ' kcal, ' + (st === 'missed' ? (G.bulk ? 'below goal' : 'over goal') : G.bulk ? 'goal reached' : 'within goal') : 'nothing logged, goal ' + gk + ' kcal'}" ${d === day ? 'aria-current="date"' : ''}>${weekday ? dt.toLocaleDateString('en-GB', {weekday: 'short'}) : ''}<b>${dt.getDate()}</b></button>`;
+  return `<button class="${st} ${alt ? 'alt' : ''} ${d === day ? 'sel' : ''} ${d === now ? 'now' : ''}" data-a="goto" data-v="${d}" title="${es.length ? k + ' of ' + gk + ' kcal' : goalText(G)}" aria-label="${dt.toDateString()}, ${es.length ? k + ' of ' + gk + ' kcal, ' + (st === 'missed' ? (G.bulk ? 'below goal' : 'over goal') : G.bulk ? 'goal reached' : 'within goal') : 'nothing logged, goal ' + gk + ' kcal'}" ${d === day ? 'aria-current="date"' : ''}>${weekday ? dt.toLocaleDateString('en-GB', {weekday: 'short'}) : ''}<b>${dt.getDate()}</b></button>`;
 }
 const weekday = d => (new Date(d + 'T12:00').getDay() + 6) % 7;
+/* Days that fall under a different goal period are tinted in alternating bands, and a note below the calendar lists the goals. */
+const bands = ds => {
+  let alt = false,
+    prev = null;
+  return ds.map(d => {
+    const id = goalOn(d).id;
+    if (prev !== null && id !== prev) alt = !alt;
+    prev = id;
+    return alt;
+  });
+};
+const goalLine = G =>
+  (G.bulk ? 'at least ' : '') +
+  G.kcal +
+  ' kcal' +
+  (S.prefs.protein && G.p ? ' · protein ' + G.p + ' g' : '') +
+  (S.prefs.water && G.w ? ' · water ' + G.w + ' ml' : '');
+function periodNote(ds) {
+  const gs = [];
+  ds.forEach(d => {
+    const G = goalOn(d),
+      last = gs[gs.length - 1];
+    if (last && last.G.id === G.id) last.to = d;
+    else gs.push({G, from: d, to: d});
+  });
+  if (gs.length < 2) return '';
+  return `<div class="periods">${gs.map((g, i) => `<div><i class="pk ${i % 2 ? 'alt' : ''}"></i>${g.from === g.to ? dfmt(g.from) : dfmt(g.from) + ' – ' + dfmt(g.to)}: ${goalLine(g.G)}</div>`).join('')}</div>`;
+}
 function calendar() {
   const nav = (a, l, t) => `<button data-a="${a}" data-v="${l}">${t}</button>`;
   const today = '<button data-a="today">Today</button>';
   if (!month) {
-    const mon = shift(day, -weekday(day));
-    return `<div class="week">${[0, 1, 2, 3, 4, 5, 6].map(n => cell(shift(mon, n), true)).join('')}</div>
+    const mon = shift(day, -weekday(day)),
+      ds = [0, 1, 2, 3, 4, 5, 6].map(n => shift(mon, n)),
+      bd = bands(ds);
+    return `<div class="week">${ds.map((x, i) => cell(x, true, bd[i])).join('')}</div>${periodNote(ds)}
   <div class="calnav">${nav('day', -7, '‹ Week')}${today}<button data-a="month">Month</button>${nav('day', 7, 'Week ›')}</div>`;
   }
   const d = new Date(month + 'T12:00'),
-    n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(),
+    ds = Array.from({length: n}, (_, i) => shift(month, i)),
+    bd = bands(ds);
   return `<div class="card"><div class="row between"><button data-a="turn" data-v="-1" aria-label="Previous month">‹</button><b>${d.toLocaleDateString('en-GB', {month: 'long', year: 'numeric'})}</b><button data-a="turn" data-v="1" aria-label="Next month">›</button></div>
- <div class="week">${['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(x => `<span>${x}</span>`).join('')}${'<span></span>'.repeat(weekday(month))}${Array.from({length: n}, (_, i) => cell(shift(month, i))).join('')}</div></div>
+ <div class="week">${['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(x => `<span>${x}</span>`).join('')}${'<span></span>'.repeat(weekday(month))}${ds.map((x, i) => cell(x, false, bd[i])).join('')}</div>${periodNote(ds)}</div>
  <div class="calnav two">${today}<button data-a="month">Show week</button></div>`;
 }
 const perOf = e => e.per || scale(e, 1);
@@ -476,10 +508,14 @@ function weekDays(mon) {
   });
 }
 const avgOf = (a, f) => (a.length ? a.reduce((t, x) => t + f(x), 0) / a.length : 0);
+/* Averages and counts use finished days only: today is still being filled in and would pull them down. */
 function weekView(mon) {
-  const days = weekDays(mon),
-    lg = days.filter(x => x.logged),
-    past = days.filter(x => x.past),
+  const now = iso(new Date()),
+    days = weekDays(mon),
+    past = days.filter(x => x.d < now),
+    lg = past.filter(x => x.logged),
+    todayIn = days.some(x => x.d === now && x.logged),
+    note = todayIn ? 'Today counts once it is over.' : '',
     ws = wsorted(),
     avgK = Math.round(avgOf(lg, x => x.k)),
     prevLg = weekDays(shift(mon, -7)).filter(x => x.logged),
@@ -488,7 +524,7 @@ function weekView(mon) {
     top = Math.max(1, ...days.map(x => Math.max(x.k, x.G.kcal))),
     wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     pg = days.map(x => pGoal(x.G)).find(Boolean) || 0,
-    waterDays = days.filter(x => x.ml > 0),
+    waterDays = past.filter(x => x.ml > 0),
     trackW = S.prefs.water,
     wGoal = days.find(x => x.G.w)?.G.w || 0;
   const before = [...ws].reverse().find(w => w.date < mon),
@@ -506,8 +542,8 @@ function weekView(mon) {
  <div class="card span"><h3>Calories</h3>
   ${
     lg.length
-      ? `<div><span class="big">${avgK}</span> kcal a day</div><div class="mut">${lg.length} of ${Math.max(past.length, lg.length)} days logged · ${onGoal} on goal${prevLg.length ? ' · ' + (avgK - prevK >= 0 ? '+' : '−') + Math.abs(avgK - prevK) + ' kcal a day vs the week before' : ''}</div>`
-      : '<div class="mut">Nothing logged this week.</div>'
+      ? `<div><span class="big">${avgK}</span> kcal a day</div><div class="mut">${lg.length} of ${past.length} finished days logged · ${onGoal} on goal${prevLg.length ? ' · ' + (avgK - prevK >= 0 ? '+' : '−') + Math.abs(avgK - prevK) + ' kcal a day vs the week before' : ''}${note ? ' · ' + note : ''}</div>`
+      : `<div class="mut">${todayIn ? 'No finished day logged yet. ' + note : 'Nothing logged this week.'}</div>`
   }
   <div class="wbars">${days
     .map(
@@ -518,12 +554,12 @@ function weekView(mon) {
   <div class="mut">The dashed tick is the goal of that day. ${lg.length && days.some(x => x.G.bulk) ? 'Green is reached, red is below the goal.' : 'Green is within the goal, red is over it.'} Tap a day to open it.</div></div>
  <div class="card"><h3>Macros, daily average</h3>${
    lg.length
-     ? `<div class="macros"><div><b style="color:var(--p)">${r(avgOf(lg, x => x.t.p))} g</b><span class="mut">Protein${pg ? ' / ' + pg : ''}</span></div><div><b style="color:var(--c)">${r(avgOf(lg, x => x.t.c))} g</b><span class="mut">Carbs</span></div><div><b style="color:var(--f)">${r(avgOf(lg, x => x.t.f))} g</b><span class="mut">Fat</span></div></div>${pg ? `<div class="mut">Protein goal reached on ${lg.filter(x => x.t.p >= (x.G.p || Infinity)).length} of ${lg.length} logged days.</div>` : ''}`
-     : '<div class="mut">Nothing logged this week.</div>'
+     ? `<div class="macros"><div><b style="color:var(--p)">${r(avgOf(lg, x => x.t.p))} g</b><span class="mut">Protein${pg ? ' / ' + pg : ''}</span></div><div><b style="color:var(--c)">${r(avgOf(lg, x => x.t.c))} g</b><span class="mut">Carbs</span></div><div><b style="color:var(--f)">${r(avgOf(lg, x => x.t.f))} g</b><span class="mut">Fat</span></div></div>${pg ? `<div class="mut">Protein goal reached on ${lg.filter(x => x.t.p >= (x.G.p || Infinity)).length} of ${lg.length} logged days.${note ? ' ' + note : ''}</div>` : note ? `<div class="mut">${note}</div>` : ''}`
+     : `<div class="mut">${todayIn ? 'No finished day logged yet. ' + note : 'Nothing logged this week.'}</div>`
  }</div>
  ${
    trackW
-     ? `<div class="card"><h3>Water</h3>${waterDays.length ? `<div><span class="big">${Math.round(avgOf(waterDays, x => x.ml))}</span> ml a day</div><div class="mut">${waterDays.length} days logged${wGoal ? ' · goal reached on ' + waterDays.filter(x => x.ml >= (x.G.w || Infinity)).length : ''}</div>` : '<div class="mut">No water logged this week.</div>'}</div>`
+     ? `<div class="card"><h3>Water</h3>${waterDays.length ? `<div><span class="big">${Math.round(avgOf(waterDays, x => x.ml))}</span> ml a day</div><div class="mut">${waterDays.length} days logged${wGoal ? ' · goal reached on ' + waterDays.filter(x => x.ml >= (x.G.w || Infinity)).length : ''}</div>` : `<div class="mut">${days.some(x => x.d === now && x.ml > 0) ? 'No finished day with water yet. Today counts once it is over.' : 'No water logged this week.'}</div>`}</div>`
      : ''
  }
  <div class="card"><h3>Weight</h3>${

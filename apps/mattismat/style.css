@@ -1,9 +1,9 @@
 /* MattisMat styles. Loaded by index.html. */
 :root{padding:env(safe-area-inset-top) 0 0;color-scheme:light}body{margin:0}[hidden]{display:none!important}#login{padding-block:15vh 24px;max-width:380px}
 /* Layout: one phone column; day budget on top, meals below, add sheet from bottom */
-:root{--bg:#eaf5fd;--card:#fff;--fg:#132536;--mut:#556b7f;--line:#cfe2f1;--ok:#1d8a4e;--acc:#1a75b5;--on:#fff;--over:#b3361f;--p:#5146b8;--c:#a35f00;--f:#9a3a7c;--disp:"Avenir Next","Segoe UI",system-ui,sans-serif;--body:system-ui,-apple-system,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1722;--card:#172433;--fg:#e6f1fb;--mut:#95abc0;--line:#2a3d52;--ok:#5fd08f;--acc:#7cc6f5;--on:#06131f;--over:#ff8a73;--p:#aea3ff;--c:#e8b458;--f:#e193c6;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0e1722;--card:#172433;--fg:#e6f1fb;--mut:#95abc0;--line:#2a3d52;--ok:#5fd08f;--acc:#7cc6f5;--on:#06131f;--over:#ff8a73;--p:#aea3ff;--c:#e8b458;--f:#e193c6;color-scheme:dark}
+:root{--bg:#eaf5fd;--card:#fff;--fg:#132536;--mut:#556b7f;--line:#cfe2f1;--tint:#dcebf8;--ok:#1d8a4e;--acc:#1a75b5;--on:#fff;--over:#b3361f;--p:#5146b8;--c:#a35f00;--f:#9a3a7c;--disp:"Avenir Next","Segoe UI",system-ui,sans-serif;--body:system-ui,-apple-system,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1722;--card:#172433;--fg:#e6f1fb;--mut:#95abc0;--line:#2a3d52;--tint:#20364b;--ok:#5fd08f;--acc:#7cc6f5;--on:#06131f;--over:#ff8a73;--p:#aea3ff;--c:#e8b458;--f:#e193c6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1722;--card:#172433;--fg:#e6f1fb;--mut:#95abc0;--line:#2a3d52;--tint:#20364b;--ok:#5fd08f;--acc:#7cc6f5;--on:#06131f;--over:#ff8a73;--p:#aea3ff;--c:#e8b458;--f:#e193c6;color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font:16px/1.4 var(--body);font-variant-numeric:tabular-nums}
 main{max-width:520px;margin:auto;padding-block:16px calc(var(--bar,calc(68px + env(safe-area-inset-bottom,0px))) + 16px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
@@ -29,6 +29,8 @@ button.x{flex:none;width:44px;height:44px;padding:0;border:0;background:none;col
 .week button{display:flex;flex-direction:column;align-items:center;padding:6px 0;border-width:2px;font-size:12px;color:var(--mut)}
 .week b{font-size:16px;color:var(--fg)}.week .met{border-color:var(--ok)}.week .missed{border-color:var(--over)}.week .sel{background:var(--line);color:var(--fg)}
 .week>span{text-align:center;font-size:12px;color:var(--mut)}.week button{min-width:0;padding-inline:0}.week .now b{text-decoration:underline;text-underline-offset:3px}
+.week button.alt:not(.sel){background:var(--tint)}
+.periods{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}.periods div{display:flex;gap:8px;align-items:center}.pk{flex:none;width:14px;height:14px;border-radius:4px;border:1px solid var(--line);background:var(--card)}.pk.alt{background:var(--tint)}
 .calnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.calnav.two{grid-template-columns:1fr 1fr}.calnav button{padding-inline:4px;font-size:14px}
 .star{font-size:20px}.star[aria-pressed=true]{color:var(--acc)}
 .item>span{min-width:0;overflow-wrap:anywhere}.item small{display:block;color:var(--mut)}

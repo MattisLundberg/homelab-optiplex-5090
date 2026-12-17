@@ -301,6 +301,17 @@ def run(url, manage_users):
         assert a.evaluate("goalOn('2026-02-01').kcal") == 1700 and a.evaluate("goalOn('2026-02-10').kcal") == 2400 and a.evaluate("S.goals.length") == 3
         a.click("[data-a=close]"); a.click("nav [data-v=Today]")
         assert "Goal 2400 kcal" in a.inner_text("#app")  # the newest period applies today
+        # a changed goal shows in the calendar: tinted bands for the periods, and a note that lists them
+        assert a.evaluate("bands(['2026-02-08','2026-02-09','2026-02-10','2026-02-11'])") == [False, False, True, True]
+        a.evaluate("month = '2026-02-01'; render()")
+        assert a.locator(".week button.alt").count() == 19 and a.locator(".week button").count() == 28
+        note = a.inner_text(".periods")
+        assert "1 Feb – 9 Feb: 1700 kcal" in note and "10 Feb – 28 Feb: 2400 kcal" in note
+        a.evaluate("month = '2026-03-01'; render()")
+        assert a.locator(".periods").count() == 0 and a.locator(".week button.alt").count() == 0   # one goal all month: nothing extra
+        a.evaluate("month = null; day = '2026-02-09'; render()")
+        assert a.locator(".week button.alt").count() == 6 and "10 Feb – 15 Feb: 2400 kcal" in a.inner_text(".periods")   # the week view too
+        a.evaluate("day = iso(new Date()); render()")
         # bulking: the goal is a minimum, so days below it are red and days at or above it are green, from today on only
         a.click("nav [data-v=Settings]"); a.select_option("#gtype", "bulk"); a.click("nav [data-v=Today]")
         assert a.evaluate("goalOn(iso(new Date())).bulk") is True and not a.evaluate("!!goalOn('2026-02-10').bulk")
@@ -403,16 +414,21 @@ def run(url, manage_users):
         assert a.evaluate("JSON.stringify(merge(norm({foods:[],meals:[],log:[]}), (() => {const x = norm({foods:[],meals:[],log:[]}); x.prefs.water = true; return x})(), norm({foods:[],meals:[],log:[]})).prefs)") == '{"water":true,"protein":true}'
         assert a.evaluate("JSON.stringify(norm({foods:[],meals:[],log:[],goals:[{id:'a',from:'a',kcal:2000,p:0,w:0}]}).prefs)") == '{"water":true,"protein":true}'   # data from before 3.2.0 keeps its water setting
 
-        # week summary
-        a.evaluate("S.goals = [{id: BEGIN, from: BEGIN, kcal: 2000, p: 100}]; S.log = []; const m = monday(iso(new Date())); S.log.push({id: 'wk1', date: m, slot: 'Lunch', name: 'a', detail: '', kcal: 1500, p: 80, c: 0, f: 0}, {id: 'wk2', date: shift(m, 1), slot: 'Lunch', name: 'b', detail: '', kcal: 2500, p: 120, c: 0, f: 0}); save(); render()")
+        # week summary: averages use finished days only, so the unfinished today does not pull them down
+        a.evaluate("S.goals = [{id: BEGIN, from: BEGIN, kcal: 2000, p: 100}]; S.log = []; const m = shift(monday(iso(new Date())), -7); S.log.push({id: 'wk1', date: m, slot: 'Lunch', name: 'a', detail: '', kcal: 1500, p: 80, c: 0, f: 0}, {id: 'wk2', date: shift(m, 1), slot: 'Lunch', name: 'b', detail: '', kcal: 2500, p: 120, c: 0, f: 0}, {id: 'wk3', date: iso(new Date()), slot: 'Lunch', name: 'c', detail: '', kcal: 300, p: 10, c: 0, f: 0}); save(); render()")
         a.click("nav [data-v=Progress]"); a.click("[data-a=pview][data-v=Week]")
         txt = a.inner_text("#app")
-        assert a.evaluate("document.querySelector('#app').className") == "summary" and "2000" in txt and "2 of" in txt and "1 on goal" in txt, txt
+        assert a.evaluate("document.querySelector('#app').className") == "summary" and "This week" in txt, txt
+        assert "Today counts once it is over" in txt and "kcal a day" not in txt and "No finished day logged yet" in txt, txt   # only today is logged: nothing to average yet
+        assert a.is_disabled("[data-a=wkmove][data-v='1']")
+        a.click("[data-a=wkmove][data-v='-1']")
+        txt = a.inner_text("#app")
+        assert "Last week" in txt and "2000" in txt and "2 of 7 finished days logged" in txt and "1 on goal" in txt and "Today counts" not in txt, txt
         assert a.locator(".wbars button").count() == 7 and a.locator(".wbars .b.met").count() == 1 and a.locator(".wbars .b.missed").count() == 1
-        assert a.is_disabled("[data-a=wkmove][data-v='1']") and "This week" in txt
-        a.click("[data-a=wkmove][data-v='-1']"); assert "Last week" in a.inner_text("#app") and "Nothing logged this week" in a.inner_text("#app")
+        assert "100 g" in a.inner_text(".macros")   # protein average of 80 and 120
+        a.click("[data-a=wkmove][data-v='-1']"); assert "Nothing logged this week" in a.inner_text("#app")
         a.click("[data-a=wkmove][data-v='1']")
-        a.click(".wbars button >> nth=1"); assert a.evaluate("tab") == "Today" and a.evaluate("day") == a.evaluate("shift(monday(iso(new Date())), 1)")
+        a.click(".wbars button >> nth=1"); assert a.evaluate("tab") == "Today" and a.evaluate("day") == a.evaluate("shift(monday(iso(new Date())), -6)")
         a.click("nav [data-v=Progress]"); assert a.evaluate("pv") == "Week"                  # the view is remembered
         for w, h in ((390, 844), (1280, 800)):
             a.set_viewport_size({"width": w, "height": h}); assert a.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("week", w)

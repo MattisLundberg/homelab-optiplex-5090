@@ -2,6 +2,10 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-17 – MattisMat 3.3.1: update date
+
+- The "Updated" date under the version in Settings said 14 December in 3.3.0; it now shows the real date. Nothing else changed.
+
 ## 2026-12-17 – MattisMat 3.3.0: goal periods in the calendar, averages on finished days
 
 - The week and month views now show where the goal changed. Days under a different goal period are tinted in alternating bands, and a note under the calendar lists each period with its dates and goal (kcal, and protein or water when those goals are on). The note only appears when the days shown contain more than one period.

@@ -2,6 +2,12 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-18 – MattisMat 3.4.0: iPhone start screen
+
+- Opening the installed app on an iPhone now shows the icon (the ring and the M) on the navy background while the page loads, like Android does, instead of a blank screen. iPhone needs a separate image for each screen size, so `apps/mattismat/splash/` holds 11 of them, from the SE and 8 up to the 16 and 17 Pro Max, listed in `index.html`. They are static; only Android animates its own start screen. Details are in [architecture.md](apps/mattismat/docs/architecture.md).
+- iOS reads the images when the app is added to the Home Screen, so remove the app and add it again to see the change. iPad and landscape are not covered.
+- `server.py`, the `Dockerfile` and `deploy.sh` now include the new folder. No change to the data format.
+
 ## 2026-12-17 – MattisMat 3.3.1: update date
 
 - The "Updated" date under the version in Settings said 14 December in 3.3.0; it now shows the real date. Nothing else changed.

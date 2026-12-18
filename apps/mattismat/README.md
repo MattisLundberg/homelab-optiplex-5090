@@ -41,7 +41,7 @@ When the meal section is not chosen by you, it follows the device clock: Breakfa
 
 The app must be opened at your server's https address. Open it once or twice first so the offline copy is stored, then:
 
-**iPhone (Safari)**: tap Share, then **Add to Home Screen**. It opens full screen with the MattisMat icon. The home-screen app has its own storage, separate from Safari, so log in once and your data syncs from the server. The icon is read when the shortcut is made: to change it after an update, remove the shortcut and add it again (first check Settings shows nothing unsynced).
+**iPhone (Safari)**: tap Share, then **Add to Home Screen**. It opens full screen with the MattisMat icon. The home-screen app has its own storage, separate from Safari, so log in once and your data syncs from the server. The icon and the start screen (the icon on a navy background while it opens) are read when the shortcut is made: to change them after an update, remove the shortcut and add it again (first check Settings shows nothing unsynced).
 
 On iOS 26 and later, the installed iPhone app shows a system blur under the clock and battery that reaches a little lower than the notch. It is drawn by iOS and cannot be changed from the page.
 

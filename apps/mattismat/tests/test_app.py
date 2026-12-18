@@ -3,7 +3,7 @@
 
 Needs Playwright:  pip install playwright && playwright install chromium
 """
-import json, os, shutil, socket, subprocess, sys, tempfile, time, urllib.error, urllib.request
+import json, os, re, shutil, struct, socket, subprocess, sys, tempfile, time, urllib.error, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -14,6 +14,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         for name in ("server.py", "auth.py", "manage_users.py", "index.html", "style.css", "app.js", "sw.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png"):
             shutil.copy(APP / name, tmp)
+        shutil.copytree(APP / "splash", f"{tmp}/splash")
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]
         url = f"http://127.0.0.1:{port}/"
@@ -145,7 +146,17 @@ def run(url, manage_users):
                            ("apple-touch-icon.png", "image/png"), ("icon.svg", "image/svg+xml")):
             res = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(url + path)
             assert res.status == 200 and res.headers["Content-Type"] == kind, path
-        assert a.evaluate("[...document.head.querySelectorAll('link')].map(l => l.rel).sort().join()") == "apple-touch-icon,icon,manifest,stylesheet"
+        rels = a.evaluate("[...document.head.querySelectorAll('link')].map(l => l.rel)")
+        assert sorted(set(rels)) == ["apple-touch-icon", "apple-touch-startup-image", "icon", "manifest", "stylesheet"]
+        # iPhone start-up images: each link's file is served and is exactly the screen size its media query asks for
+        starts = a.evaluate("[...document.querySelectorAll('link[rel=apple-touch-startup-image]')].map(l => [l.getAttribute('media'), l.getAttribute('href')])")
+        assert len(starts) == 11 and len({h for _, h in starts}) == 11
+        for media, href in starts:
+            w, h, r = (int(x) for x in re.search(r"device-width: (\d+)px.*device-height: (\d+)px.*pixel-ratio: (\d)", media).groups())
+            res = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(url + href)
+            png = res.read()
+            assert res.headers["Content-Type"] == "image/png" and png[:8] == b"\x89PNG\r\n\x1a\n", href
+            assert struct.unpack(">II", png[16:24]) == (w * r, h * r) and href == f"splash/{w * r}x{h * r}.png", href
         cdp = a.context.new_cdp_session(a)
         errors_found = cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]
         assert not errors_found, errors_found

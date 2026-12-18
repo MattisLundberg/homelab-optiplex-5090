@@ -19,6 +19,7 @@ for file in "$DEST"/data/data.json "$DEST"/data/users/*/data.json; do
   if [ -f "$file" ]; then cp "$file" "$(dirname "$file")/pre-deploy-$stamp.json"; fi
 done
 cp "$SRC/index.html" "$SRC/style.css" "$SRC/app.js" "$SRC/sw.js" "$SRC/manifest.webmanifest" "$SRC/icon.svg" "$SRC/icon-192.png" "$SRC/icon-512.png" "$SRC/apple-touch-icon.png" "$SRC/server.py" "$SRC/auth.py" "$SRC/manage_users.py" "$SRC/install.sh" "$DEST/"
+mkdir -p "$DEST/splash" && cp "$SRC"/splash/*.png "$DEST/splash/"
 
 if [ "$installed" = yes ]; then
   sudo systemctl restart mattismat

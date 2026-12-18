@@ -1,6 +1,6 @@
 /* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
-const VERSION = '3.3.1',
-  UPDATED = '2026-12-17';
+const VERSION = '3.4.0',
+  UPDATED = '2026-12-18';
 /* each account has its own storage on this device */
 const USER = (() => {
   try {

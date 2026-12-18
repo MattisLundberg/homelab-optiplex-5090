@@ -24,6 +24,8 @@ STATIC = {
     "/icon-512.png": "image/png",
     "/apple-touch-icon.png": "image/png",
 }
+SPLASH = ("1320x2868", "1290x2796", "1284x2778", "1260x2736", "1206x2622", "1179x2556", "1170x2532", "1125x2436", "1242x2688", "828x1792", "750x1334")  # iPhone start-up images, see docs/architecture.md
+STATIC.update({f"/splash/{n}.png": "image/png" for n in SPLASH})
 HEADERS = {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",

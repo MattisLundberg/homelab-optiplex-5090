@@ -2,6 +2,11 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-19 – MattisMat 3.5.1: shorter labels under the week bars
+
+- Under each bar there are now three short lines: kcal, `P 125` (grams of protein) and `W 2000` (ml of water, when water is tracked). The metric the bars currently show is in bold. The long explanation under the graph is replaced by one short line. Grams are rounded to whole numbers; the exact kcal and goal are in the tip text of each bar.
+- No change to the data format.
+
 ## 2026-12-19 – MattisMat 3.5.0: other metrics in the week bars
 
 - The week bars in Progress can show protein or water as well as calories. Chips above the bars switch between them (Protein appears when the Protein goal is on, Water when the Water goal is on); the app remembers the choice. The big number, the days on goal and the comparison with the week before follow the chosen metric, and the dashed tick is that day's goal for it. Protein and water are minimums: green when reached, red when missed (the day still in progress stays neutral).

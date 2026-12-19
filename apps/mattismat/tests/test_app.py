@@ -442,16 +442,17 @@ def run(url, manage_users):
         a.evaluate("S.prefs.protein = true; S.prefs.water = false; render()")
         assert [x.strip() for x in a.locator(".wm button").all_inner_texts()] == ["Calories", "Protein"]
         first = a.locator(".wbars button").nth(0)
-        assert first.locator("small").nth(0).inner_text() == "1500" and first.locator("small").nth(1).inner_text() == "80 g"
+        assert first.locator("small").all_inner_texts() == ["1500", "P 80"] and first.locator("small.s2").count() == 1
         a.click("[data-a=wmetric][data-v=protein]")
         assert a.text_content(".card.span h3") == "Protein" and "100" in a.inner_text(".card.span .big") and "g a day" in a.inner_text(".card.span")
         first = a.locator(".wbars button").nth(0)
-        assert first.locator("small").nth(0).inner_text() == "80" and first.locator("small").nth(1).inner_text() == "1500"
+        assert first.locator("small").all_inner_texts() == ["1500", "P 80"] and first.locator("small:not(.s2)").all_inner_texts() == ["P 80"]   # the chosen metric stands out
         assert a.locator(".wbars .b.met").count() == 1 and a.locator(".wbars .b.missed").count() == 1   # 120 g reaches the goal of 100, 80 g does not
         assert a.evaluate("localStorage.getItem('mattismat.wmetric')") == "protein"
-        a.evaluate("S.prefs.water = true; S.log.push({id: 'wat', date: shift(monday(iso(new Date())), -7), slot: 'Lunch', name: 'w', detail: '', kcal: 0, p: 0, c: 0, f: 0}); render()")
+        a.evaluate("S.prefs.water = true; S.water.push({id: shift(monday(iso(new Date())), -7), date: shift(monday(iso(new Date())), -7), ml: 1800}); S.log.push({id: 'wat', date: shift(monday(iso(new Date())), -7), slot: 'Lunch', name: 'w', detail: '', kcal: 0, p: 0, c: 0, f: 0}); render()")
         assert [x.strip() for x in a.locator(".wm button").all_inner_texts()] == ["Calories", "Protein", "Water"]
-        a.evaluate("S.log = S.log.filter(e => e.id !== 'wat'); S.prefs.protein = false; render()")   # protein switched off: the bars fall back to kcal
+        assert a.locator(".wbars button").nth(0).locator("small").all_inner_texts() == ["1500", "P 80", "W 1800"]   # water appears under the bars when tracked
+        a.evaluate("S.log = S.log.filter(e => e.id !== 'wat'); S.water = []; S.prefs.protein = false; render()")   # protein switched off: the bars fall back to kcal
         assert a.text_content(".card.span h3") == "Calories"
         a.evaluate("S.prefs.protein = true; S.prefs.water = false; wm = 'kcal'; render()")
         a.click("[data-a=wkmove][data-v='-1']"); assert "Nothing logged this week" in a.inner_text("#app")

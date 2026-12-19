@@ -61,12 +61,12 @@ label.sw>input:checked{background:var(--acc)}label.sw>input:checked::after{trans
 .ph{display:flex;justify-content:space-between;align-items:center;gap:10px}.ph h2{margin:0}.pv{flex:none}
 .water .row{flex-wrap:nowrap;gap:6px}.water button{flex:1;min-height:38px;padding:6px 8px}
 .wknav{margin-bottom:2px}.wknav b{text-align:center}.wknav button{min-width:48px}.wknav button:disabled{opacity:.35;cursor:default}
-.wbars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:170px}
+.wbars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:180px}
 .wbars button{display:flex;flex-direction:column;gap:2px;align-items:stretch;padding:0;border:0;background:none;min-height:0;min-width:0;color:var(--mut)}
 .wbars .col{position:relative;flex:1;display:flex;align-items:flex-end;min-height:0}
 .wbars .b{display:block;width:100%;border-radius:6px 6px 2px 2px;background:var(--line)}.wbars .b.plain{background:var(--acc)}.wbars .b.met{background:var(--ok)}.wbars .b.missed{background:var(--over)}
 .wbars .gt{position:absolute;left:-2px;right:-2px;height:0;border-top:2px dashed var(--fg);opacity:.55}
-.wbars span:not(.col){font-size:11px;text-align:center}.wbars small{font-size:11px;text-align:center;color:var(--fg);font-variant-numeric:tabular-nums}.wbars small.s2{color:var(--mut);font-size:10px}.chips.wm{margin:2px 0}
+.wbars span:not(.col){font-size:11px;text-align:center}.wbars small{white-space:nowrap;font-size:10.5px;text-align:center;color:var(--fg);font-variant-numeric:tabular-nums}.wbars small.s2{color:var(--mut)}.wbars small:not(.s2){font-weight:600}.chips.wm{margin:2px 0}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut)}.legend:empty{display:none}.lg{display:inline-block;vertical-align:middle;margin-right:5px}.lg.dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}.lg.line{width:16px;height:3px;border-radius:2px;background:var(--acc)}.lg.dash{width:16px;height:0;border-top:2px dashed var(--mut)}
 #about{margin-top:6px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}#about small{display:block;margin-top:2px;color:var(--mut);font-size:13px}
 @media (min-width:820px){

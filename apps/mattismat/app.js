@@ -1,5 +1,5 @@
 /* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
-const VERSION = '3.5.0',
+const VERSION = '3.5.1',
   UPDATED = '2026-12-19';
 /* each account has its own storage on this device */
 const USER = (() => {
@@ -509,6 +509,7 @@ function weekDays(mon) {
     };
   });
 }
+const r0 = n => Math.round(n);
 const avgOf = (a, f) => (a.length ? a.reduce((t, x) => t + f(x), 0) / a.length : 0);
 /* Averages and counts use finished days only: today is still being filled in and would pull them down. */
 function weekView(mon) {
@@ -579,12 +580,15 @@ function weekView(mon) {
         v = M.v(x),
         g = M.g(x),
         st = !has ? '' : !g ? 'plain' : reached(x) ? 'met' : M.min(x) && x.d >= now ? '' : 'missed',
-        two = mk === 'kcal' ? (x.logged ? r(x.t.p) + ' g' : '') : x.logged ? x.k : '',
-        txt = has ? v + (g ? ' of ' + g : '') + ' ' + M.unit : 'nothing logged';
-      return `<button data-a="wkday" data-v="${x.d}" aria-label="${wd[i]} ${dfmt(x.d)}: ${txt}${two ? ', ' + two + (mk === 'kcal' ? ' protein' : ' kcal') : ''}" title="${txt}"><span class="col"><i class="b ${st}" style="height:${has ? Math.max(3, (v / top) * 100) : 0}%"></i>${g ? `<i class="gt" style="bottom:${(g / top) * 100}%"></i>` : ''}</span><span>${wd[i]}</span><small>${has ? v : '–'}</small><small class="s2">${two || '&nbsp;'}</small></button>`;
+        tag = (on, label, val) => `<small class="${on ? '' : 's2'}">${label}${val}</small>`,
+        txt = has ? v + (g ? ' of ' + g : '') + ' ' + M.unit : 'nothing logged',
+        all = x.logged
+          ? x.k + ' kcal, protein ' + r(x.t.p) + ' g' + (trackW ? ', water ' + x.ml + ' ml' : '')
+          : 'nothing logged';
+      return `<button data-a="wkday" data-v="${x.d}" aria-label="${wd[i]} ${dfmt(x.d)}: ${all}" title="${txt}"><span class="col"><i class="b ${st}" style="height:${has ? Math.max(3, (v / top) * 100) : 0}%"></i>${g ? `<i class="gt" style="bottom:${(g / top) * 100}%"></i>` : ''}</span><span>${wd[i]}</span>${tag(mk === 'kcal', '', x.logged ? x.k : '–')}${tag(mk === 'protein', 'P ', x.logged ? r0(x.t.p) : '–')}${trackW ? tag(mk === 'water', 'W ', x.ml > 0 ? x.ml : '–') : ''}</button>`;
     })
     .join('')}</div>
-  <div class="mut">Under each bar: ${mk === 'kcal' ? 'kcal, then grams of protein' : mk === 'protein' ? 'grams of protein, then kcal' : 'ml of water, then kcal'}. ${anyGoal ? 'The dashed tick is the goal of that day. ' + (M.min(days.find(x => M.g(x)) || days[0]) ? 'Green is reached, red is below the goal.' : 'Green is within the goal, red is over it.') : 'No goal is set for these days.'} Tap a day to open it.</div></div>
+  <div class="mut">${anyGoal ? 'Dashed line: goal. ' : ''}Under the bars: kcal, P protein (g)${trackW ? ', W water (ml)' : ''}. Tap a day to open it.</div></div>
  <div class="card"><h3>Macros, daily average</h3>${
    lg.length
      ? `<div class="macros"><div><b style="color:var(--p)">${r(avgOf(lg, x => x.t.p))} g</b><span class="mut">Protein${pg ? ' / ' + pg : ''}</span></div><div><b style="color:var(--c)">${r(avgOf(lg, x => x.t.c))} g</b><span class="mut">Carbs</span></div><div><b style="color:var(--f)">${r(avgOf(lg, x => x.t.f))} g</b><span class="mut">Fat</span></div></div>${pg ? `<div class="mut">Protein goal reached on ${lg.filter(x => x.t.p >= (x.G.p || Infinity)).length} of ${lg.length} logged days.${note ? ' ' + note : ''}</div>` : note ? `<div class="mut">${note}</div>` : ''}`

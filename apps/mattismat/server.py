@@ -64,7 +64,7 @@ class Handler(BaseHTTPRequestHandler):
     def reply(self, code, body=None, kind="application/json", cookie=None):
         if not isinstance(body, bytes):
             body = json.dumps(body or {}).encode()
-        packed = len(body) > 1024 and "gzip" in self.headers.get("Accept-Encoding", "")
+        packed = len(body) > 1024 and kind != "image/png" and "gzip" in self.headers.get("Accept-Encoding", "")  # PNGs are compressed already
         if packed:
             body = gzip.compress(body, 5)
         self.send_response(code)
@@ -74,6 +74,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
         for name, value in HEADERS.items():
+            if name == "Cache-Control" and kind == "image/png":
+                value = "public, max-age=86400"  # icons and start images never change under the same name
             self.send_header(name, value)
         if cookie is not None:
             age = auth.SESSION_SECONDS if cookie else 0

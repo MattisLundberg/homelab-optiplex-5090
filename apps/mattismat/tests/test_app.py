@@ -153,8 +153,9 @@ def run(url, manage_users):
         assert len(starts) == 11 and len({h for _, h in starts}) == 11
         for media, href in starts:
             w, h, r = (int(x) for x in re.search(r"device-width: (\d+)px.*device-height: (\d+)px.*pixel-ratio: (\d)", media).groups())
-            res = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(url + href)
+            res = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(url + href, headers={"Accept-Encoding": "gzip"}))
             png = res.read()
+            assert res.headers.get("Content-Encoding") is None and "max-age" in res.headers["Cache-Control"], href   # sent as is, and cacheable
             assert res.headers["Content-Type"] == "image/png" and png[:8] == b"\x89PNG\r\n\x1a\n", href
             assert struct.unpack(">II", png[16:24]) == (w * r, h * r) and href == f"splash/{w * r}x{h * r}.png", href
         cdp = a.context.new_cdp_session(a)
@@ -437,6 +438,22 @@ def run(url, manage_users):
         assert "Last week" in txt and "2000" in txt and "2 of 7 finished days logged" in txt and "1 on goal" in txt and "Today counts" not in txt, txt
         assert a.locator(".wbars button").count() == 7 and a.locator(".wbars .b.met").count() == 1 and a.locator(".wbars .b.missed").count() == 1
         assert "100 g" in a.inner_text(".macros")   # protein average of 80 and 120
+        # the bars can show protein or water as well as kcal; every bar also shows the second number underneath
+        a.evaluate("S.prefs.protein = true; S.prefs.water = false; render()")
+        assert [x.strip() for x in a.locator(".wm button").all_inner_texts()] == ["Calories", "Protein"]
+        first = a.locator(".wbars button").nth(0)
+        assert first.locator("small").nth(0).inner_text() == "1500" and first.locator("small").nth(1).inner_text() == "80 g"
+        a.click("[data-a=wmetric][data-v=protein]")
+        assert a.text_content(".card.span h3") == "Protein" and "100" in a.inner_text(".card.span .big") and "g a day" in a.inner_text(".card.span")
+        first = a.locator(".wbars button").nth(0)
+        assert first.locator("small").nth(0).inner_text() == "80" and first.locator("small").nth(1).inner_text() == "1500"
+        assert a.locator(".wbars .b.met").count() == 1 and a.locator(".wbars .b.missed").count() == 1   # 120 g reaches the goal of 100, 80 g does not
+        assert a.evaluate("localStorage.getItem('mattismat.wmetric')") == "protein"
+        a.evaluate("S.prefs.water = true; S.log.push({id: 'wat', date: shift(monday(iso(new Date())), -7), slot: 'Lunch', name: 'w', detail: '', kcal: 0, p: 0, c: 0, f: 0}); render()")
+        assert [x.strip() for x in a.locator(".wm button").all_inner_texts()] == ["Calories", "Protein", "Water"]
+        a.evaluate("S.log = S.log.filter(e => e.id !== 'wat'); S.prefs.protein = false; render()")   # protein switched off: the bars fall back to kcal
+        assert a.text_content(".card.span h3") == "Calories"
+        a.evaluate("S.prefs.protein = true; S.prefs.water = false; wm = 'kcal'; render()")
         a.click("[data-a=wkmove][data-v='-1']"); assert "Nothing logged this week" in a.inner_text("#app")
         a.click("[data-a=wkmove][data-v='1']")
         a.click(".wbars button >> nth=1"); assert a.evaluate("tab") == "Today" and a.evaluate("day") == a.evaluate("shift(monday(iso(new Date())), -6)")

@@ -1,6 +1,6 @@
 /* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
-const VERSION = '3.4.0',
-  UPDATED = '2026-12-18';
+const VERSION = '3.5.0',
+  UPDATED = '2026-12-19';
 /* each account has its own storage on this device */
 const USER = (() => {
   try {
@@ -126,9 +126,11 @@ const ICON = {
 let wr = 90,
   fv = 'Meals' /* Foods tab view: Meals or Ingredients */,
   pv = 'Week',
+  wm = 'kcal' /* what the week bars show: kcal, protein or water */,
   wk = null; /* Monday of the week shown in the Week summary; null means this week */
 try {
   if (localStorage.getItem('mattismat.pview') === 'Weight') pv = 'Weight';
+  wm = localStorage.getItem('mattismat.wmetric') || 'kcal';
   if (localStorage.getItem('mattismat.fview') === 'Ingredients') fv = 'Ingredients';
 } catch (e) {}
 const monday = d => shift(d, -((new Date(d + 'T12:00').getDay() + 6) % 7));
@@ -517,13 +519,34 @@ function weekView(mon) {
     todayIn = days.some(x => x.d === now && x.logged),
     note = todayIn ? 'Today counts once it is over.' : '',
     ws = wsorted(),
-    avgK = Math.round(avgOf(lg, x => x.k)),
-    prevLg = weekDays(shift(mon, -7)).filter(x => x.logged),
-    prevK = Math.round(avgOf(prevLg, x => x.k)),
-    onGoal = lg.filter(x => x.met).length,
-    top = Math.max(1, ...days.map(x => Math.max(x.k, x.G.kcal))),
-    wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     pg = days.map(x => pGoal(x.G)).find(Boolean) || 0,
+    mets = [
+      ['kcal', 'Calories'],
+      ...(S.prefs.protein ? [['protein', 'Protein']] : []),
+      ...(S.prefs.water ? [['water', 'Water']] : [])
+    ],
+    mk = mets.some(m => m[0] === wm) ? wm : 'kcal',
+    /* each metric: how to read a day, its goal, and whether the goal is a minimum (protein, water) or a limit (calories on a cut) */
+    M = {
+      kcal: {unit: 'kcal', has: x => x.logged, v: x => x.k, g: x => x.G.kcal, min: x => x.G.bulk},
+      protein: {
+        unit: 'g',
+        has: x => x.logged,
+        v: x => Math.round(x.t.p),
+        g: x => pGoal(x.G) || 0,
+        min: () => true
+      },
+      water: {unit: 'ml', has: x => x.ml > 0, v: x => x.ml, g: x => x.G.w || 0, min: () => true}
+    }[mk],
+    reached = x => (M.min(x) ? M.v(x) >= M.g(x) : M.v(x) <= M.g(x)),
+    lgm = past.filter(M.has),
+    avgK = Math.round(avgOf(lgm, M.v)),
+    prevLg = weekDays(shift(mon, -7)).filter(M.has),
+    prevK = Math.round(avgOf(prevLg, M.v)),
+    onGoal = lgm.filter(reached).length,
+    anyGoal = days.some(x => M.g(x) > 0),
+    top = Math.max(1, ...days.map(x => Math.max(M.v(x), M.g(x)))),
+    wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     waterDays = past.filter(x => x.ml > 0),
     trackW = S.prefs.water,
     wGoal = days.find(x => x.G.w)?.G.w || 0;
@@ -539,19 +562,29 @@ function weekView(mon) {
     dfmt(shift(mon, 6));
   return `<div class="ph"><h2>Progress</h2>${pvChips()}</div>
  <div class="row between wknav"><button data-a="wkmove" data-v="-1" aria-label="Previous week">‹</button><b>${label}</b><button data-a="wkmove" data-v="1" aria-label="Next week" ${mon >= thisMonday() ? 'disabled' : ''}>›</button></div>
- <div class="card span"><h3>Calories</h3>
+ <div class="card span"><h3>${mets.find(m => m[0] === mk)[1]}</h3>
   ${
-    lg.length
-      ? `<div><span class="big">${avgK}</span> kcal a day</div><div class="mut">${lg.length} of ${past.length} finished days logged · ${onGoal} on goal${prevLg.length ? ' · ' + (avgK - prevK >= 0 ? '+' : '−') + Math.abs(avgK - prevK) + ' kcal a day vs the week before' : ''}${note ? ' · ' + note : ''}</div>`
-      : `<div class="mut">${todayIn ? 'No finished day logged yet. ' + note : 'Nothing logged this week.'}</div>`
+    mets.length > 1
+      ? `<div class="chips wr wm">${mets.map(m => `<button data-a="wmetric" data-v="${m[0]}" class="${mk === m[0] ? 'on' : ''}">${m[1]}</button>`).join('')}</div>`
+      : ''
+  }
+  ${
+    lgm.length
+      ? `<div><span class="big">${avgK}</span> ${M.unit} a day</div><div class="mut">${lgm.length} of ${past.length} finished days logged${anyGoal ? ' · ' + onGoal + ' on goal' : ''}${prevLg.length ? ' · ' + (avgK - prevK >= 0 ? '+' : '−') + Math.abs(avgK - prevK) + ' ' + M.unit + ' a day vs the week before' : ''}${note ? ' · ' + note : ''}</div>`
+      : `<div class="mut">${days.some(x => x.d === now && M.has(x)) ? 'No finished day logged yet. Today counts once it is over.' : mk === 'water' ? 'No water logged this week.' : 'Nothing logged this week.'}</div>`
   }
   <div class="wbars">${days
-    .map(
-      (x, i) =>
-        `<button data-a="wkday" data-v="${x.d}" aria-label="${wd[i]} ${dfmt(x.d)}: ${x.logged ? x.k + ' of ' + x.G.kcal + ' kcal' : 'nothing logged'}" title="${x.logged ? x.k + ' of ' + x.G.kcal + ' kcal' : 'Nothing logged'}"><span class="col"><i class="b ${x.logged ? (x.met ? 'met' : 'missed') : ''}" style="height:${x.logged ? Math.max(3, (x.k / top) * 100) : 0}%"></i><i class="gt" style="bottom:${(x.G.kcal / top) * 100}%"></i></span><span>${wd[i]}</span><small>${x.logged ? x.k : '–'}</small></button>`
-    )
+    .map((x, i) => {
+      const has = M.has(x),
+        v = M.v(x),
+        g = M.g(x),
+        st = !has ? '' : !g ? 'plain' : reached(x) ? 'met' : M.min(x) && x.d >= now ? '' : 'missed',
+        two = mk === 'kcal' ? (x.logged ? r(x.t.p) + ' g' : '') : x.logged ? x.k : '',
+        txt = has ? v + (g ? ' of ' + g : '') + ' ' + M.unit : 'nothing logged';
+      return `<button data-a="wkday" data-v="${x.d}" aria-label="${wd[i]} ${dfmt(x.d)}: ${txt}${two ? ', ' + two + (mk === 'kcal' ? ' protein' : ' kcal') : ''}" title="${txt}"><span class="col"><i class="b ${st}" style="height:${has ? Math.max(3, (v / top) * 100) : 0}%"></i>${g ? `<i class="gt" style="bottom:${(g / top) * 100}%"></i>` : ''}</span><span>${wd[i]}</span><small>${has ? v : '–'}</small><small class="s2">${two || '&nbsp;'}</small></button>`;
+    })
     .join('')}</div>
-  <div class="mut">The dashed tick is the goal of that day. ${lg.length && days.some(x => x.G.bulk) ? 'Green is reached, red is below the goal.' : 'Green is within the goal, red is over it.'} Tap a day to open it.</div></div>
+  <div class="mut">Under each bar: ${mk === 'kcal' ? 'kcal, then grams of protein' : mk === 'protein' ? 'grams of protein, then kcal' : 'ml of water, then kcal'}. ${anyGoal ? 'The dashed tick is the goal of that day. ' + (M.min(days.find(x => M.g(x)) || days[0]) ? 'Green is reached, red is below the goal.' : 'Green is within the goal, red is over it.') : 'No goal is set for these days.'} Tap a day to open it.</div></div>
  <div class="card"><h3>Macros, daily average</h3>${
    lg.length
      ? `<div class="macros"><div><b style="color:var(--p)">${r(avgOf(lg, x => x.t.p))} g</b><span class="mut">Protein${pg ? ' / ' + pg : ''}</span></div><div><b style="color:var(--c)">${r(avgOf(lg, x => x.t.c))} g</b><span class="mut">Carbs</span></div><div><b style="color:var(--f)">${r(avgOf(lg, x => x.t.f))} g</b><span class="mut">Fat</span></div></div>${pg ? `<div class="mut">Protein goal reached on ${lg.filter(x => x.t.p >= (x.G.p || Infinity)).length} of ${lg.length} logged days.${note ? ' ' + note : ''}</div>` : note ? `<div class="mut">${note}</div>` : ''}`
@@ -1690,6 +1723,13 @@ Object.assign(A, {
     } catch (e) {}
     render();
     scrollTo(0, 0);
+  },
+  wmetric: v => {
+    wm = ['protein', 'water'].includes(v) ? v : 'kcal';
+    try {
+      localStorage.setItem('mattismat.wmetric', wm);
+    } catch (e) {}
+    render();
   },
   wkmove: v => {
     const n = shift(wk || thisMonday(), 7 * +v);

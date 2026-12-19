@@ -2,6 +2,13 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-19 – MattisMat 3.5.0: other metrics in the week bars
+
+- The week bars in Progress can show protein or water as well as calories. Chips above the bars switch between them (Protein appears when the Protein goal is on, Water when the Water goal is on); the app remembers the choice. The big number, the days on goal and the comparison with the week before follow the chosen metric, and the dashed tick is that day's goal for it. Protein and water are minimums: green when reached, red when missed (the day still in progress stays neutral).
+- Each bar now shows two numbers underneath: the day's value for the chosen metric, and under it the other one (kcal with the protein grams, or protein or water with the kcal), so you see both without switching.
+- iPhone start screen: the images are now plain RGB PNGs, the server sends PNGs as they are (it used to gzip them) and lets them be cached for a day. These are attempts to make iOS use them, as it did not on a first try; see [architecture.md](apps/mattismat/docs/architecture.md).
+- No change to the data format.
+
 ## 2026-12-18 – MattisMat 3.4.0: iPhone start screen
 
 - Opening the installed app on an iPhone now shows the icon (the ring and the M) on the navy background while the page loads, like Android does, instead of a blank screen. iPhone needs a separate image for each screen size, so `apps/mattismat/splash/` holds 11 of them, from the SE and 8 up to the 16 and 17 Pro Max, listed in `index.html`. They are static; only Android animates its own start screen. Details are in [architecture.md](apps/mattismat/docs/architecture.md).

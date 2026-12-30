@@ -2,6 +2,10 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-30 – MattisMat: cheatsheet
+
+- New [cheatsheet](apps/mattismat/docs/cheatsheet.md) with the everyday commands (update, status, accounts, backups, rollback) and a few things worth knowing, linking to the full docs.
+
 ## 2026-12-30 – MattisMat 3.6.0: Shared meals
 
 - New **Shared** view in the Foods tab, next to Meals and Ingredients. Tap **Share with everyone** in one of your meals to publish its name, kcal, protein, carbs and fat for one portion. Everyone with an account can search the list, see who shared each meal, and tap **Save to my meals** to copy it into their own meals. Copies are independent: later changes to either side do not affect the other.

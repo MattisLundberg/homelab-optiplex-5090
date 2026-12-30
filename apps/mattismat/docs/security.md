@@ -17,6 +17,7 @@ PIN login with lockouts is meant for a handful of known people. It is not harden
 - A 4-digit PIN has only 10,000 combinations. Lockouts make guessing hard; 6 digits is better.
 - Anyone who finds the address can deliberately fail logins to lock an account or pause new logins.
 - The server is Python's `http.server`, which is not designed for hostile traffic. Someone can probably make it slow or unavailable.
+- Shared meals are visible to every account on the server, with the sharer's name. Anyone with an account can add up to 100 entries (2,000 in total, names up to 60 characters, numbers within fixed ranges) and cannot edit or remove anyone else's. Entries are shown as escaped text only. Only give accounts to people you are happy to let add to that list; the owner can remove entries with `manage_users.py shared remove`.
 - It has had no independent security review.
 - If someone only needs access occasionally, inviting them to Tailscale is safer than Funnel.
 

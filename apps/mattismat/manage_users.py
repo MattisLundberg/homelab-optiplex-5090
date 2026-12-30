@@ -6,8 +6,11 @@
   manage_users.py unlock NAME
   manage_users.py remove NAME
   manage_users.py list
+  manage_users.py usage
+  manage_users.py shared list
+  manage_users.py shared remove ID
 """
-import getpass, sys
+import datetime, getpass, sys, time
 import auth
 
 def ask_pin():
@@ -51,13 +54,67 @@ def add(name, pin, adopt=False):
         sys.exit(f"Old data for this name is still at {target}. Move or delete it first.")
     save_user(name, pin, adopt)
 
+def usage_rows(days=30):
+    """Who uses the app, from file dates and sessions only. Nothing in anyone's food data is read."""
+    now = time.time()
+    sessions = auth.read("sessions.json", {})
+    rows = []
+    for name in sorted(auth.read("users.json", {})):
+        folder = auth.DATA_DIR / "users" / name
+        data = folder / "data.json"
+        # a backup-DATE.json exists for each day with a change, so the file names give the active days
+        active = {f.name[7:17] for f in folder.glob("backup-????-??-??.json")} if folder.exists() else set()
+        if data.exists():
+            active.add(datetime.date.fromtimestamp(data.stat().st_mtime).isoformat())
+        since = (datetime.date.today() - datetime.timedelta(days=days - 1)).isoformat()
+        mine = [s["expires"] - auth.SESSION_SECONDS for s in sessions.values() if s["user"] == name and s["expires"] > now]
+        rows.append({
+            "name": name,
+            "last_change": data.stat().st_mtime if data.exists() else None,
+            "active_days": len([d for d in active if d >= since]),
+            "devices": len(mine),
+            "last_login": max(mine) if mine else None,
+        })
+    return rows
+
+def show_usage():
+    def when(t):
+        return datetime.datetime.fromtimestamp(t).strftime("%Y-%m-%d %H:%M") if t else "-"
+    print(f"{'name':<22}{'last change':<18}{'active days (30)':<18}{'devices':<9}last login")
+    for r in usage_rows():
+        print(f"{r['name']:<22}{when(r['last_change']):<18}{r['active_days']:<18}{r['devices']:<9}{when(r['last_login'])}")
+    print("\nLast change is when a device last saved something. Opening the app without logging anything is not counted.")
+
+def shared(args):
+    """List the Shared meals, or remove one by its id."""
+    if args == ["list"]:
+        meals = auth.read("shared.json", {"meals": []})["meals"]
+        for m in meals:
+            print(f"{m['id']}  {m['at']}  {m['by']:<20}{m['name']}  ({m['kcal']} kcal)")
+        print(f"{len(meals)} shared meals.")
+    elif len(args) == 2 and args[0] == "remove":
+        with auth.guard():
+            doc = auth.read("shared.json", {"rev": 0, "meals": []})
+            left = [m for m in doc["meals"] if m["id"] != args[1]]
+            if len(left) == len(doc["meals"]):
+                sys.exit("No shared meal with that id. See 'shared list'.")
+            auth.write(auth.DATA_DIR / "shared.json", {"rev": doc["rev"] + 1, "meals": left})
+        print("Removed.")
+    else:
+        sys.exit(__doc__)
+
 def main(args):
+    if args[:1] == ["shared"]:
+        return shared(args[1:])
     users = auth.read("users.json", {})
     if args == ["list"]:
         attempts = auth.read("attempts.json", {})
         for name in sorted(users):
             fails = attempts.get(name, {}).get("fails", 0)
             print(name, "(locked)" if fails >= auth.HARD_LOCK else f"({fails} failed logins)" if fails else "")
+        return
+    if args == ["usage"]:
+        show_usage()
         return
     if len(args) < 2:
         sys.exit(__doc__)

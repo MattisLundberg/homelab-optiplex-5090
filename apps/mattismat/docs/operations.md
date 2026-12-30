@@ -113,8 +113,13 @@ sudo docker compose exec mattismat python3 manage_users.py set-pin kari         
 sudo docker compose exec mattismat python3 manage_users.py unlock kari
 sudo docker compose exec mattismat python3 manage_users.py remove kari                   # their data folder is kept
 sudo docker compose exec mattismat python3 manage_users.py list
+sudo docker compose exec mattismat python3 manage_users.py usage                        # who actually uses the app
+sudo docker compose exec mattismat python3 manage_users.py shared list                  # Shared meals, with ids
+sudo docker compose exec mattismat python3 manage_users.py shared remove ID             # take one down
 ```
 
+- `usage` shows for each account when something was last saved, on how many of the last 30 days something was saved, how many devices are logged in and the latest login among them. It uses file dates and sessions only and reads nothing from anyone's food data, weight or numbers. Opening the app to look without logging anything is not counted, and a login older than 90 days has expired and does not show.
+- `shared list` and `shared remove` manage the Shared meals list (see [architecture.md](architecture.md#shared-meals)). Users can remove their own entries in the app.
 - PINs are 4 to 8 digits. Obvious ones are rejected. Use 6 for anything public.
 - Users change their own PIN under **Settings, Change PIN**, using the current one. This logs their other devices out. Wrong current PINs count toward the lockout.
 - Give new users a temporary PIN and ask them to change it. A forgotten PIN is reset with `set-pin`.

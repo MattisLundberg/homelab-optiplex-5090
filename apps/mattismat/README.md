@@ -19,6 +19,7 @@ A small self-hosted calorie and macro tracker, built mainly for the phone. *Mat*
 - Tap a logged entry to change its amount or, for a saved meal, its number of servings. Any entry can be saved as an ingredient or a meal.
 - Saved **ingredients**: values per 100 g, per 100 ml (drinks) or per serving, with an optional unit such as a slice or a can.
 - Saved **meals**: built from saved ingredients, typed-in lines, or both.
+- **Shared meals**: tap Share on one of your meals and every account on the server can find it under Foods, Shared, and save a copy to their own meals. See [architecture.md](docs/architecture.md#shared-meals).
 - One-off entries, either as totals or from per-100 g or per-100 ml values plus the amount eaten (the amount can be a sum such as `350/2`). Saved meals can be logged with a number of servings. **Copy previous** brings over chosen items from the day before, and any change can be undone.
 - Accounts with a name and PIN; each user has separate data.
 - Sync between devices through your own server. **Settings, Your data** shows when this device last synced.
@@ -31,7 +32,7 @@ A small self-hosted calorie and macro tracker, built mainly for the phone. *Mat*
 | Tab | Purpose |
 |---|---|
 | Today | View a day and log food. This is the only tab that adds entries. Each meal has **Add** and, when the day before has entries, **Copy previous**, which lets you tick what to copy and pick the meal to copy it to. |
-| Foods | Two views you switch between at the top (the app remembers the last one). **Meals**: create, edit and delete saved meals. **Ingredients**: create, edit and delete saved ingredients, or turn one into a meal. |
+| Foods | Three views you switch between at the top (the app remembers the last one). **Meals**: create, edit and delete saved meals. **Ingredients**: create, edit and delete saved ingredients, or turn one into a meal. **Shared**: meals other accounts have shared, with search. |
 | Progress | **Week**: summary of a week. **Weight**: log your weight, see the trend graph and the history. |
 | Settings | Goals and goal history, export, backup, import, account. |
 

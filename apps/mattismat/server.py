@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """MattisMat server: serves the app, handles logins and keeps each user's data. Standard library only."""
-import gzip, json, os, shutil, threading, time, zlib
+import gzip, json, os, secrets, shutil, threading, time, zlib
 from urllib.parse import parse_qs, urlsplit
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -55,6 +55,24 @@ def store(user, doc):
 def valid(data):
     return all(isinstance(data.get(k), list) and all(isinstance(x, dict) for x in data[k])
                for k in ("foods", "meals", "log", "goals", "weights", "water"))
+
+SHARED_PER_USER, SHARED_TOTAL = 100, 2000  # limits for the Shared meals list, see docs/security.md
+
+def shared_meal(new, user):
+    """A clean shared-meal entry from what the app sent, or None when something is off."""
+    name = new.get("name")
+    if not isinstance(name, str) or not 1 <= len(name.strip()) <= 60:
+        return None
+    entry = {"id": secrets.token_hex(6), "name": name.strip(), "by": user, "at": time.strftime("%Y-%m-%d")}
+    for key, top in (("kcal", 5000), ("p", 500), ("c", 1000), ("f", 500)):
+        value = new.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= top or value != value:
+            return None
+        entry[key] = round(value, 1)
+    return entry
+
+def shared_list():
+    return auth.read("shared.json", {"rev": 0, "meals": []})
 
 class Handler(BaseHTTPRequestHandler):
     timeout = 20  # drop connections that stall
@@ -116,11 +134,14 @@ class Handler(BaseHTTPRequestHandler):
             path = "/index.html"
         if path in STATIC:  # the app itself: a fixed list of files, nothing else is ever served from disk
             return self.reply(200, (ROOT / path[1:]).read_bytes(), STATIC[path])
-        if path != "/api/data":
+        if path not in ("/api/data", "/api/shared"):
             return self.reply(404)
         session = auth.session_user(self.token())
         if not session:
             return self.reply(401)
+        if path == "/api/shared":
+            meals = shared_list()["meals"]
+            return self.reply(200, {"meals": [{**m, "mine": m["by"] == session[0]} for m in meals]})
         with LOCK:
             doc = load(session[0])
         if parse_qs(url.query).get("rev") == [str(doc["rev"])]:  # nothing new: a tiny answer instead of all the data
@@ -139,6 +160,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, cookie="")
         if self.path == "/api/pin":
             return self.change_pin(new)
+        if self.path in ("/api/shared", "/api/shared/delete"):
+            return self.shared(new)
         if self.path != "/api/login":
             return self.reply(404)
         name, pin = str(new.get("name", "")).strip().lower(), str(new.get("pin", ""))
@@ -151,6 +174,32 @@ class Handler(BaseHTTPRequestHandler):
         print(f"Login ok '{name}'", flush=True)
         owner = auth.read("users.json", {})[name]["owner"]
         self.reply(200, {"user": name, "owner": owner}, cookie=token)
+
+    def shared(self, new):
+        session = auth.session_user(self.token())
+        if not session:
+            return self.reply(401)
+        user = session[0]
+        with auth.guard():
+            doc = shared_list()
+            meals = doc["meals"]
+            if self.path == "/api/shared/delete":
+                mine = [m for m in meals if m["id"] == new.get("id") and m["by"] == user]
+                if not mine:  # not there, or somebody else's
+                    return self.reply(404)
+                doc["meals"] = [m for m in meals if m is not mine[0]]
+            else:
+                entry = shared_meal(new, user)
+                if not entry:
+                    return self.reply(400)
+                if any(m["name"].lower() == entry["name"].lower() for m in meals):
+                    return self.reply(409)
+                if sum(m["by"] == user for m in meals) >= SHARED_PER_USER or len(meals) >= SHARED_TOTAL:
+                    return self.reply(429)
+                doc["meals"] = [entry] + meals
+            doc["rev"] += 1
+            auth.write(auth.DATA_DIR / "shared.json", doc)
+        self.reply(200, {"id": entry["id"]} if self.path == "/api/shared" else {})
 
     def change_pin(self, new):
         session = auth.session_user(self.token())

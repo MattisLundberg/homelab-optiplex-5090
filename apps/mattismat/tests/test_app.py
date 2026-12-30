@@ -94,6 +94,15 @@ def accounts(url, auth, manage_users):
     assert call(url, "api/logout", {}, "POST", friend)[0] == 200 and call(url, "api/data", cookie=friend)[0] == 401
     # a new PIN ends sessions
     friend = log_in(url, "friend", "9317")[1]
+    rows = {r["name"]: r for r in manage_users.usage_rows()}
+    assert set(rows) == {"owner", "friend"} and rows["owner"]["devices"] >= 1 and rows["owner"]["last_login"], rows
+    assert rows["owner"]["active_days"] >= 1 and rows["owner"]["last_change"], rows   # the owner saved data in the tests above
+    assert rows["friend"]["devices"] == 2 and rows["friend"]["active_days"] == 1, rows   # the friend logged in twice (the Shared meals test page stays in) and saved on one day
+    manage_users.add("quiet", "5937")
+    quiet = {r["name"]: r for r in manage_users.usage_rows()}["quiet"]
+    assert quiet["devices"] == 0 and quiet["active_days"] == 0 and quiet["last_change"] is None and quiet["last_login"] is None, quiet   # never used
+    manage_users.main(["remove", "quiet"])
+    manage_users.show_usage()
     manage_users.save_user("friend", "7351", False)
     assert call(url, "api/data", cookie=friend)[0] == 401
     # lockout: five wrong tries, then even the right PIN waits
@@ -128,6 +137,41 @@ def accounts(url, auth, manage_users):
     here = log_in(url, "friend", "6042")[1]  # guessing the current PIN is locked out too
     assert [change(here, "0001", "8263")[0] for _ in range(6)] == [403] * 5 + [429]
     manage_users.unlock("friend")
+    # Shared meals: a list every account reads, where only the sharer removes their own
+    owner_c, friend_c = log_in(url, "owner", "4826")[1], log_in(url, "friend", "6042")[1]
+    meal = {"name": "Shared one", "kcal": 450, "p": 30.5, "c": 40, "f": 12}
+    assert call(url, "api/shared")[0] == 401 and call(url, "api/shared", meal, "POST")[0] == 401
+    assert call(url, "api/shared/delete", {"id": "x"}, "POST")[0] == 401
+    assert call(url, "api/shared", meal, "POST", owner_c, kind="text/plain")[0] == 400
+    status, made, _ = call(url, "api/shared", meal, "POST", owner_c); assert status == 200 and made["id"]
+    assert call(url, "api/shared", {**meal, "name": "SHARED ONE"}, "POST", friend_c)[0] == 409   # same name, any case
+    for bad in ({**meal, "name": ""}, {**meal, "name": "x" * 61}, {**meal, "name": 5}, {**meal, "kcal": -1}, {**meal, "kcal": 99999},
+                {**meal, "p": "30"}, {**meal, "c": True}, {**meal, "f": None}, {k: v for k, v in meal.items() if k != "f"}):
+        assert call(url, "api/shared", bad, "POST", owner_c)[0] == 400, bad
+    seen = call(url, "api/shared", cookie=friend_c)[1]["meals"]
+    assert [(m["name"], m["by"], m["mine"], m["kcal"], m["p"]) for m in seen] == [("Shared one", "owner", False, 450, 30.5)] and set(seen[0]) == {"id", "name", "kcal", "p", "c", "f", "by", "at", "mine"}
+    assert call(url, "api/shared", {**meal, "by": "friend", "id": "hack", "name": "Other"}, "POST", friend_c)[0] == 200
+    mine = {m["name"]: m for m in call(url, "api/shared", cookie=friend_c)[1]["meals"]}
+    assert mine["Other"]["by"] == "friend" and mine["Other"]["id"] != "hack" and not mine["Shared one"]["mine"]   # the sender comes from the session
+    assert call(url, "api/shared/delete", {"id": made["id"]}, "POST", friend_c)[0] == 404   # not theirs
+    assert call(url, "api/shared/delete", {"id": "nothing"}, "POST", friend_c)[0] == 404
+    assert call(url, "api/shared/delete", {"id": mine["Other"]["id"]}, "POST", friend_c)[0] == 200
+    assert [m["name"] for m in call(url, "api/shared", cookie=owner_c)[1]["meals"]] == ["Shared one"]
+    for i in range(99):
+        assert call(url, "api/shared", {**meal, "name": f"Bulk {i}"}, "POST", owner_c)[0] == 200
+    assert call(url, "api/shared", {**meal, "name": "One too many"}, "POST", owner_c)[0] == 429   # 100 each
+    assert call(url, "api/shared", {**meal, "name": "Friend's"}, "POST", friend_c)[0] == 200
+    manage_users.main(["shared", "list"])
+    manage_users.main(["shared", "remove", made["id"]])
+    assert "Shared one" not in [m["name"] for m in call(url, "api/shared", cookie=friend_c)[1]["meals"]]
+    for m in call(url, "api/shared", cookie=friend_c)[1]["meals"]:
+        manage_users.main(["shared", "remove", m["id"]])
+    assert call(url, "api/shared", cookie=friend_c)[1]["meals"] == []
+    try:
+        manage_users.main(["shared", "remove", "nothing"]); assert False
+    except SystemExit:
+        pass
+    assert oct((auth.DATA_DIR / "shared.json").stat().st_mode & 0o777) == "0o600"
     assert auth.weak_pin("1234") and auth.weak_pin("0000") and not auth.weak_pin("4826")
 
 def run(url, manage_users):
@@ -268,6 +312,28 @@ def run(url, manage_users):
         a.click("#app .item >> text=Example pizza"); a.click("#sh [data-a=asfood]")
         assert "already have an ingredient" in a.inner_text("#toast"); a.click("#sh [data-a=asmeal]")
         assert a.evaluate("S.meals.find(m => m.name === 'Example pizza').items[0].kcal") == 458.5
+        # Shared meals: share one, a second account finds and saves it, only the sharer removes it
+        a.click("nav [data-v=Foods]"); a.click("[data-a=fview][data-v=Meals]")
+        a.click(".ent:has-text('Example sandwich') .item"); a.click("#sh [data-a=sharemeal]")
+        a.wait_for_function("() => document.querySelector('#toast').textContent.includes('Shared with everyone')")
+        a.click("[data-a=fview][data-v=Shared]"); a.wait_for_selector("#shq")
+        assert a.evaluate("localStorage.getItem('mattismat.fview')") == "Shared"
+        row = a.locator("#shlist .ent:has-text('Example sandwich')"); assert "owner" in row.inner_text() and "300" in row.inner_text()
+        a.click("#shlist .item"); assert a.locator("#shlist [data-a=shsave]").count() == 1 and a.locator("#shlist [data-a=shdel]").count() == 1
+        assert "Per portion: 300 kcal" in a.inner_text("#shlist")
+        a.click("#shlist [data-a=shsave]"); assert "already have a meal" in a.inner_text("#toast")   # same name as the original
+        friendpage = device(name="friend", pin="9317")
+        friendpage.click("nav [data-v=Foods]"); friendpage.click("[data-a=fview][data-v=Shared]"); friendpage.wait_for_selector("#shq")
+        friendpage.fill("#shq", "zzz"); assert "Nothing matches" in friendpage.inner_text("#shlist")
+        friendpage.fill("#shq", "sandw"); friendpage.click("#shlist .item")
+        assert friendpage.locator("#shlist [data-a=shdel]").count() == 0 and friendpage.locator("#shlist [data-a=shsave]").count() == 1
+        friendpage.click("#shlist [data-a=shsave]")
+        assert friendpage.evaluate("S.meals.map(m => [m.name, m.items[0].kcal])") == [["Example sandwich", 300]]
+        friendpage.click("#shlist [data-a=shsave]"); assert "already have a meal" in friendpage.inner_text("#toast")
+        friendpage.fill("#shq", "<img src=x onerror=alert(1)>"); assert friendpage.locator("#shlist img").count() == 0
+        a.click("#shlist [data-a=shdel]"); a.wait_for_function("() => document.querySelector('#shlist').textContent.includes('Nothing shared yet')")
+        assert "Example sandwich" in a.evaluate("S.meals.map(m => m.name)")   # the owner's own meal stays
+        friendpage.context.close()
         # favourites
         a.click("nav [data-v=Foods]"); a.click("[data-a=fview][data-v=Ingredients]"); a.click(".ent:has-text('Example cola') [data-a=fav]")
         assert a.evaluate("S.foods.find(f => f.name === 'Example cola').fav") is True

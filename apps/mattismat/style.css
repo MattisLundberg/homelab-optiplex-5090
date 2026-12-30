@@ -112,3 +112,5 @@ nav button svg{display:none;width:22px;height:22px;fill:none;stroke:currentColor
  nav button svg{display:block}nav button span{display:none}
  nav button.on{flex:2.4 1 0}nav button.on span{display:inline}
 }
+
+.ent.col{flex-wrap:wrap}.ent.col .item{flex:1 1 100%}.shd{flex:1 1 100%;padding:0 0 12px}.shd .row{margin-top:8px}#shq{margin:8px 0}

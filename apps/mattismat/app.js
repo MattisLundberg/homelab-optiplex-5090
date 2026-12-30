@@ -1,6 +1,6 @@
 /* Bump VERSION (and add a CHANGELOG.md entry) with every change to the app. */
-const VERSION = '3.5.1',
-  UPDATED = '2026-12-19';
+const VERSION = '3.6.0',
+  UPDATED = '2026-12-30';
 /* each account has its own storage on this device */
 const USER = (() => {
   try {
@@ -124,14 +124,15 @@ const ICON = {
     '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
 };
 let wr = 90,
-  fv = 'Meals' /* Foods tab view: Meals or Ingredients */,
+  fv = 'Meals' /* Foods tab view: Meals, Ingredients or Shared */,
   pv = 'Week',
   wm = 'kcal' /* what the week bars show: kcal, protein or water */,
   wk = null; /* Monday of the week shown in the Week summary; null means this week */
 try {
   if (localStorage.getItem('mattismat.pview') === 'Weight') pv = 'Weight';
   wm = localStorage.getItem('mattismat.wmetric') || 'kcal';
-  if (localStorage.getItem('mattismat.fview') === 'Ingredients') fv = 'Ingredients';
+  const fvs = localStorage.getItem('mattismat.fview');
+  if (fvs === 'Ingredients' || fvs === 'Shared') fv = fvs;
 } catch (e) {}
 const monday = d => shift(d, -((new Date(d + 'T12:00').getDay() + 6) % 7));
 const wview = () => tab === 'Progress' && pv === 'Weight';
@@ -605,11 +606,74 @@ function weekView(mon) {
      : '<div class="mut">No weigh-ins this week. Add one under Weight.</div>'
  }</div>`;
 }
+/* ===== Shared meals: one list on the server that every account can read, see docs/architecture.md ===== */
+let sh = null /* the list: null = not loaded, false = could not load */,
+  shBusy = false,
+  shq = '',
+  shopen = null;
+async function loadShared() {
+  if (shBusy) return;
+  shBusy = true;
+  try {
+    const res = await fetch('api/shared', {cache: 'no-store'});
+    if (res.status === 401) return showLogin('Please log in again.');
+    if (!res.ok) throw 0;
+    sh = (await res.json()).meals;
+  } catch (e) {
+    sh = false;
+  }
+  shBusy = false;
+  if (tab === 'Foods' && fv === 'Shared' && !ui) render();
+}
+async function shPost(url, body, done) {
+  try {
+    const res = await post(url, body);
+    if (res.status === 401) return showLogin('Please log in again.');
+    const bad = {
+      409: 'A shared meal with that name already exists',
+      429: 'The Shared meals list is full',
+      400: 'Could not share that meal',
+      404: 'That shared meal is gone'
+    };
+    if (!res.ok) return toast(bad[res.status] || 'Cannot reach your server');
+    toast(done);
+    sh = null;
+    shopen = null;
+    if (tab === 'Foods' && fv === 'Shared' && !ui) render();
+  } catch (e) {
+    toast('Cannot reach your server');
+  }
+}
+function shRows() {
+  const q = shq.trim().toLowerCase(),
+    list = sh.filter(m => m.name.toLowerCase().includes(q) || m.by.includes(q));
+  if (!list.length)
+    return `<div class="mut">${sh.length ? 'Nothing matches that.' : 'Nothing shared yet. Open one of your meals under Meals and tap Share.'}</div>`;
+  return list
+    .map(
+      m =>
+        `<div class="ent col"><button class="item" data-a="shopen" data-v="${esc(m.id)}" aria-expanded="${shopen === m.id}"><span>${esc(m.name)}<small>${esc(m.by)} · P ${r(m.p)}</small></span><b>${Math.round(m.kcal)} kcal</b></button>${
+          shopen === m.id
+            ? `<div class="shd"><div class="mut">Per portion: ${Math.round(m.kcal)} kcal · ${line(m)}</div><div class="row"><button class="go" data-a="shsave" data-v="${esc(m.id)}">Save to my meals</button>${m.mine ? `<button data-a="shdel" data-v="${esc(m.id)}">Remove</button>` : ''}</div></div>`
+            : ''
+        }</div>`
+    )
+    .join('');
+}
+const shView = () =>
+  `<div class="card"><h3>Shared meals</h3><div class="mut">Meals other people have shared. Saving one copies it to your own meals.</div>${
+    sh === false
+      ? '<div class="over">Cannot reach your server.</div><div class="row"><button data-a="shload">Try again</button></div>'
+      : sh === null
+        ? '<div class="mut">Loading…</div>'
+        : `<input id="shq" type="search" placeholder="Search shared meals" value="${esc(shq)}" aria-label="Search shared meals"><div id="shlist">${shRows()}</div>`
+  }</div>`;
 const fvChips = () =>
-  `<div class="chips wr pv">${['Meals', 'Ingredients'].map(v => `<button data-a="fview" data-v="${v}" class="${fv === v ? 'on' : ''}">${v}</button>`).join('')}</div>`;
+  `<div class="chips wr pv">${['Meals', 'Ingredients', 'Shared'].map(v => `<button data-a="fview" data-v="${v}" class="${fv === v ? 'on' : ''}">${v}</button>`).join('')}</div>`;
 const pvChips = () =>
   `<div class="chips wr pv">${['Week', 'Weight'].map(v => `<button data-a="pview" data-v="${v}" class="${pv === v ? 'on' : ''}">${v}</button>`).join('')}</div>`;
 function render() {
+  if (tab === 'Foods' && fv === 'Shared' && sh === null && !shBusy) loadShared();
   const today = S.log.filter(e => e.date === day),
     t = sum(today),
     G = goalOn(day),
@@ -643,21 +707,23 @@ function render() {
   <div class="row"><button data-a="open" data-v="${s}">Add</button>${hasPrev ? `<button data-a="copyprev" data-v="${s}">Copy previous</button>` : ''}</div></div>`;
  }).join('')}</div>`;
   views.Foods = `<div class="ph"><h2>Foods</h2>${fvChips()}</div>${
-    fv === 'Meals'
-      ? saved(
-          'Saved meals',
-          favFirst(S.meals).map(m => mrow('homemeal', m)),
-          'newmeal',
-          'Create a meal',
-          'No saved meals yet. Save the things you eat often as meals.'
-        )
-      : saved(
-          'Saved ingredients',
-          favFirst(S.foods).map(x => frow('homefood', x)),
-          'newfood',
-          'Create an ingredient',
-          'No saved ingredients yet.'
-        )
+    fv === 'Shared'
+      ? shView()
+      : fv === 'Meals'
+        ? saved(
+            'Saved meals',
+            favFirst(S.meals).map(m => mrow('homemeal', m)),
+            'newmeal',
+            'Create a meal',
+            'No saved meals yet. Save the things you eat often as meals.'
+          )
+        : saved(
+            'Saved ingredients',
+            favFirst(S.foods).map(x => frow('homefood', x)),
+            'newfood',
+            'Create an ingredient',
+            'No saved ingredients yet.'
+          )
   }`;
   if (pv === 'Weight') {
     const ws = wsorted(),
@@ -808,7 +874,7 @@ function sheet() {
     .join('')}
   <button data-a="custom">Type in an ingredient or the whole meal</button>
   <label>Or pick a saved ingredient<select id="ing"><option value="">Choose one</option>${S.foods.map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select></label>
-  ${ui.manage ? '' : stepper('Servings', ui.mult ?? '1')}<div id="prev"></div>${ui.manage ? `<button class="go" data-a="savemeal">Save meal</button>${ui.mid ? '<button data-a="delmeal">Delete meal</button>' : ''}` : `<button class="go" data-a="logmeal">Add to ${dayName()}</button><button data-a="savemeal">${ui.mid ? 'Save changes to meal' : 'Save to saved meals'}</button>`}</div>`;
+  ${ui.manage ? '' : stepper('Servings', ui.mult ?? '1')}<div id="prev"></div>${ui.manage ? `<button class="go" data-a="savemeal">Save meal</button>${ui.mid ? '<button data-a="sharemeal">Share with everyone</button><button data-a="delmeal">Delete meal</button>' : ''}` : `<button class="go" data-a="logmeal">Add to ${dayName()}</button><button data-a="savemeal">${ui.mid ? 'Save changes to meal' : 'Save to saved meals'}</button>`}</div>`;
   }
   if (ui.v === 'water') {
     h =
@@ -1712,8 +1778,41 @@ Object.assign(A, {
       });
     sheet();
   },
+  shopen: v => {
+    shopen = shopen === v ? null : v;
+    $('#shlist').innerHTML = shRows();
+  },
+  shload: () => {
+    sh = null;
+    render();
+  },
+  shsave: v => {
+    const m = sh.find(x => x.id === v);
+    if (!m) return;
+    if (S.meals.some(x => x.name.toLowerCase() === m.name.toLowerCase()))
+      return toast('You already have a meal with that name');
+    change('Saved to your meals', () =>
+      S.meals.unshift({
+        id: uid(),
+        name: m.name,
+        items: [{name: m.name, kcal: m.kcal, p: m.p, c: m.c, f: m.f}]
+      })
+    );
+  },
+  shdel: v => shPost('api/shared/delete', {id: v}, 'Removed from Shared meals'),
+  sharemeal: () => {
+    const m = S.meals.find(x => x.id === ui.mid),
+      t = m && mealTotal(m);
+    if (!m) return;
+    shPost(
+      'api/shared',
+      {name: m.name, kcal: t.kcal, p: t.p, c: t.c, f: t.f},
+      'Shared with everyone'
+    );
+    close();
+  },
   fview: v => {
-    fv = v === 'Ingredients' ? 'Ingredients' : 'Meals';
+    fv = v === 'Ingredients' || v === 'Shared' ? v : 'Meals';
     try {
       localStorage.setItem('mattismat.fview', fv);
     } catch (e) {}
@@ -1796,6 +1895,11 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.id === 'shq' && sh) {
+    shq = t.value;
+    $('#shlist').innerHTML = shRows();
+    return;
+  }
   if (!ui) return;
   if (t.id === 'q') {
     ui.q = t.value;

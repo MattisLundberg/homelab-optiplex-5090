@@ -2,6 +2,18 @@
 
 Significant changes to the homelab and its apps, newest first.
 
+## 2026-12-30 – MattisMat 3.6.0: Shared meals
+
+- New **Shared** view in the Foods tab, next to Meals and Ingredients. Tap **Share with everyone** in one of your meals to publish its name, kcal, protein, carbs and fat for one portion. Everyone with an account can search the list, see who shared each meal, and tap **Save to my meals** to copy it into their own meals. Copies are independent: later changes to either side do not affect the other.
+- You can remove your own shared meals; the server owner can list and remove any with `manage_users.py shared list` and `shared remove ID`.
+- The list needs the server and is not kept offline. New endpoints `/api/shared` and `/api/shared/delete` need a session; limits are in [security.md](apps/mattismat/docs/security.md#limits). The list is stored in `data/shared.json`, so the nightly backup covers it. No change to the data format of existing accounts.
+- Includes the usage overview below, which needs the container rebuilt to appear.
+
+## 2026-12-30 – MattisMat: usage overview for the owner
+
+- New `manage_users.py usage` command (run through the container like the other account commands, see [operations.md](apps/mattismat/docs/operations.md#accounts)). It lists each account with its last saved change, the number of days with a change in the last 30, the devices logged in and the latest login. It works from file dates and sessions only, so it shows who uses the app without reading anyone's food data, weight or numbers.
+- Server-side tool only: the app itself (3.5.1) is unchanged, but the container needs a rebuild to get the command.
+
 ## 2026-12-19 – MattisMat 3.5.1: shorter labels under the week bars
 
 - Under each bar there are now three short lines: kcal, `P 125` (grams of protein) and `W 2000` (ml of water, when water is tracked). The metric the bars currently show is in bold. The long explanation under the graph is replaced by one short line. Grams are rounded to whole numbers; the exact kcal and goal are in the tip text of each bar.

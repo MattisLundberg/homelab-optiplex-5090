@@ -17,7 +17,7 @@
 First half of `app.js`: the app.
 
 - `seed()` defaults for a new install
-- `render()` the four tabs (Today, Foods, Progress, Settings); Foods has a Meals and an Ingredients view (`fv`, remembered in `localStorage`); Progress has a Week summary (`weekView()`) and the Weight view (`drawChart()`); the Week summary reads the same data as the calendar, so a day counts as on goal by the goal period of that day; `calendar()` week and month views
+- `render()` the four tabs (Today, Foods, Progress, Settings); Foods has a Meals, an Ingredients and a Shared view (`fv`, remembered in `localStorage`; the Shared list is fetched when that view opens and is not kept offline); Progress has a Week summary (`weekView()`) and the Weight view (`drawChart()`); the Week summary reads the same data as the calendar, so a day counts as on goal by the goal period of that day; `calendar()` week and month views
 - `sheet()` the add and edit screens, driven by the `ui` object (`ui.manage` means opened from the Foods tab)
 - `A` object: every button action, wired through `data-a` attributes
 - `change(message, fn)` mutate, save, re-render, offer undo
@@ -53,8 +53,15 @@ Log entries store their own nutrition values, so editing an ingredient does not 
 | `GET /api/data` | `{rev, data, user}`, or 401; `data` is null for a new user |
 | `GET /api/data?rev=N` | `{rev, user, unchanged: true}` if the server is still at revision N, otherwise as above |
 | `PUT /api/data` `{user, rev, data}` | `{rev}`; 401, 403 if `user` is not the session user, 409 if stale |
+| `GET /api/shared` | `{meals: [{id, name, kcal, p, c, f, by, at, mine}]}`, newest first, or 401 |
+| `POST /api/shared` `{name, kcal, p, c, f}` | adds a Shared meal, `{id}`; 400 invalid, 401, 409 name already shared (any case), 429 list full |
+| `POST /api/shared/delete` `{id}` | removes one of your own; 401, 404 if it does not exist or is not yours |
 
 POST and PUT require `Content-Type: application/json`. Request bodies may be gzip-compressed (`Content-Encoding: gzip`, inflated size capped at 5 MB) and responses over 1 KB are gzip-compressed when the browser accepts it.
+
+### Shared meals
+
+One list for the whole server in `data/shared.json` (`{rev, meals}`), written atomically inside `auth.guard()` like the account files, so the nightly backup includes it. An entry is a copy of the totals for one portion (name up to 60 characters, kcal, protein, carbs and fat), flattened from the ingredients, with the sharer's account name (`by`, always taken from the session) and the date. Saving one in the app creates an ordinary meal with a single typed line, so it never changes or follows the shared entry. Only the sharer can remove an entry in the app; the server owner can list and remove any with `manage_users.py shared list` and `shared remove ID`. Limits and abuse notes are in [security.md](security.md#limits).
 
 Account files are changed only inside `auth.guard()` (thread lock plus a file lock), because both the server and `manage_users.py` write them. This needs Linux or macOS.
 

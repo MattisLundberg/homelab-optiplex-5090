@@ -66,6 +66,6 @@ sudo docker compose up -d --build
 - Run `python3 tests/test_app.py` before pushing. It tests in Chromium only, so check iPhone and Samsung on the devices.
 - After an update, reload the app. An installed phone app updates the next time it opens with a connection.
 - Shared meals are copies, and the list is not kept offline.
-- Updating the server itself: `sudo apt update && sudo apt upgrade -y` (`up` if you added that alias).
+- Updating the server itself: `sudo apt update && sudo apt upgrade -y` (added alias `up`).
 - Tailscale: `tailscale serve status` shows what is published and where.
 - Minecraft commands have their own page: [mattisminecraft](../../mattisminecraft/README.md).
